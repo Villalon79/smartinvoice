@@ -40,6 +40,7 @@ INSTALLED_APPS = [
       # nuestras aplicaciones 
     'users',
     'companies',
+    'clients',
       # API REST...
     'rest_framework',
 ]
