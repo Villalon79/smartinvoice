@@ -1,20 +1,19 @@
 
 from django.db import models
-from companies.models import Company
+from django.conf import settings
 
 
 class Client(models.Model):
     """
-    Representa un cliente de una empresa.
-    Cada cliente pertenece a una empresa concreta para
-    mantener separados los datos de las distintas empresas.
+    Representa un cliente asociado a una cuenta de usuario.
+    El mismo cliente puede utilizarse en las distintas empresas
+    que pertenezcan a ese usuario.
     """
 
-    # Empresa a la que pertenece este cliente.
-    # PROTECT evita eliminar una empresa si todavía tiene clientes.
-    company = models.ForeignKey(
-        Company,
-        on_delete=models.PROTECT,
+    # Propietario de la cuenta a la que pertenece el cliente.
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
         related_name="clients"
     )
 
@@ -38,4 +37,3 @@ class Client(models.Model):
 
     def __str__(self):
         return self.name
-

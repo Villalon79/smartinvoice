@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'users',
     'companies',
     'clients',
+    'invoices',
       # API REST...
     'rest_framework',
 ]
@@ -109,9 +110,11 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/3.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+# Idioma principal de la aplicación.
+LANGUAGE_CODE = 'es-es'
 
-TIME_ZONE = 'UTC'
+# Zona horaria de España peninsular.
+TIME_ZONE = 'Europe/Madrid'
 
 USE_I18N = True
 
@@ -129,3 +132,9 @@ STATIC_URL = '/static/'
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Página principal después de iniciar sesión.
+LOGIN_REDIRECT_URL = "dashboard"
+
+# Dirección a la que se vuelve después de cerrar sesión.
+LOGOUT_REDIRECT_URL = "/usuarios/login/"

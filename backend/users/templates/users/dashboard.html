@@ -1,0 +1,34 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel principal - SmartInvoice</title>
+</head>
+<body>
+
+    <h1>SmartInvoice</h1>
+    <h2>Panel principal</h2>
+
+    <p>
+        Bienvenido, {{ request.user.username }}.
+    </p>
+
+    <h3>Gestión de SmartInvoice</h3>
+
+    <ul>
+        <li>Gestión de empresas</li>
+        <li>Gestión de clientes</li>
+        <li>Gestión de facturas</li>
+    </ul>
+
+    <p>Estamos preparando tu espacio de trabajo.</p>
+
+        <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Cerrar sesión</button>
+    </form>
+
+</body>
+</html>
