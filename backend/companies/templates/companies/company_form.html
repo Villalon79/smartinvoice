@@ -1,0 +1,31 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar empresa - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Registrar nueva empresa</h2>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        {% if form.errors %}
+            <div style="color: red;">
+                {{ form.errors }}
+            </div>
+        {% endif %}
+
+        <button type="submit">Guardar empresa</button>
+    </form>
+
+    <p>
+        <a href="{% url 'company_list' %}">Volver a mis empresas</a>
+    </p>
+</body>
+</html>

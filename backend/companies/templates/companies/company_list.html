@@ -1,0 +1,46 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis empresas - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Mis empresas</h2>
+
+    <p>Estas son las empresas asociadas a tu cuenta:</p>
+    <p>
+    <a href="{% url 'company_create' %}">Registrar nueva empresa</a>
+    </p>
+
+    {% if companies %}
+        <ul>
+            
+   {% for company in companies %}
+       <li>
+           <strong>{{ company.name }}</strong>
+           - NIF/CIF: {{ company.tax_id }}
+           - Ciudad: {{ company.city }}
+
+           <a href="{% url 'company_update' company.pk %}">
+               Editar
+           </a>
+
+           <a href="{% url 'company_delete' company.pk %}">
+              Eliminar
+           </a>
+       </li>
+   {% endfor %}
+
+        </ul>
+    {% else %}
+        <p>Todavía no tienes empresas registradas.</p>
+    {% endif %}
+
+    <p>
+        <a href="{% url 'dashboard' %}">Volver al panel principal</a>
+    </p>
+</body>
+</html>

@@ -1,0 +1,31 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eliminar empresa - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Eliminar empresa</h2>
+
+    <p>
+        ¿Estás seguro de que deseas eliminar la siguiente empresa?
+    </p>
+
+    <p>
+        <strong>{{ object.name }}</strong>
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <button type="submit">Confirmar eliminación</button>
+    </form>
+
+    <p>
+        <a href="{% url 'company_list' %}">Cancelar y volver a mis empresas</a>
+    </p>
+</body>
+</html>
