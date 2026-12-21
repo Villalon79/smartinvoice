@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eliminar cliente - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Eliminar cliente</h2>
+
+    <p>
+        ¿Estás seguro de que deseas eliminar al cliente
+        <strong>{{ object.name }}</strong>?
+    </p>
+
+    <p>Esta acción no se puede deshacer.</p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <button type="submit">Sí, eliminar cliente</button>
+    </form>
+
+    <p>
+        <a href="{% url 'client_list' %}">Cancelar y volver a mis clientes</a>
+    </p>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facturas - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Facturas de {{ company.name }}</h2>
+
+    <p>
+        <a href="{% url 'invoice_company_list' %}">
+            Volver a seleccionar empresa
+        </a>
+    </p>
+
+    {% if invoices %}
+        <ul>
+            {% for invoice in invoices %}
+                <li>
+                  <strong>Factura {{ invoice.number }}</strong>
+                     - Cliente: {{ invoice.client_data.name }}
+                     - Fecha: {{ invoice.issue_date }}
+                     - Estado: {{ invoice.get_status_display }}
+                     - Total: {{ invoice.total }} €
+
+                  <a href="{% url 'invoice_detail' invoice.pk %}">
+                      Ver factura completa
+                  </a>
+                  <a href="{% url 'invoice_update' company.pk invoice.pk %}">
+                     Editar factura
+                  </a>
+                  <a href="{% url 'invoice_delete' company.pk invoice.pk %}">
+                     Eliminar factura
+                  </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Esta empresa todavía no tiene facturas registradas.</p>
+    {% endif %}
+</body>
+</html>

@@ -25,6 +25,12 @@ class Invoice(models.Model):
         related_name="invoices"
     )
 
+    # Copia de los datos del cliente para conservarlos en facturas históricas.
+    client_data = models.JSONField(
+        default=dict,
+        blank=True
+    )
+
     # Número identificativo de la factura.
     number = models.CharField(max_length=30)
 
@@ -41,13 +47,36 @@ class Invoice(models.Model):
     ]
 
     status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
-        default="draft"
-    )
+    max_length=20,
+    choices=STATUS_CHOICES,
+    blank=True,
+    default=""
+)
 
     # Observaciones adicionales.
     notes = models.TextField(blank=True)
+
+    # Tipo de IVA único que se aplicará a todos los conceptos.
+    tax_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=21.00
+    )
+
+        # Forma de pago de la factura.
+    PAYMENT_METHOD_CHOICES = [
+        ("cash", "Al contado"),
+        ("transfer", "Transferencia bancaria"),
+    ]
+
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        default="cash",
+    )
+
+    # Datos bancarios para recibir el pago por transferencia.
+    bank_details = models.TextField(blank=True)
 
     # Fecha de creación del registro.
     created_at = models.DateTimeField(auto_now_add=True)
@@ -79,9 +108,16 @@ class Invoice(models.Model):
 
     @property
     def tax_total(self):
-    #Calcula el IVA total de la factura.
-    #Suma el IVA correspondiente a todas sus líneas.
-       return sum(line.tax_amount for line in self.lines.all())
+       """
+       Calcula el IVA aplicando el porcentaje elegido
+       sobre la base imponible completa de la factura.
+       """
+       importe = self.subtotal * self.tax_rate / Decimal("100")
+
+       return importe.quantize(
+          Decimal("0.01"),
+          rounding=ROUND_HALF_UP
+       )
 
     @property
     def total(self):
@@ -103,19 +139,14 @@ class InvoiceLine(models.Model):
         related_name="lines"
     )
 
-    # Descripción del producto o servicio facturado.
-    description = models.CharField(max_length=200)
+    # Descripción del producto o servicio.
+    # Se utiliza TextField para permitir conceptos extensos y detallados.
+    description = models.TextField()
 
     # Cantidad y precio unitario.
-    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True,)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
 
-    # Porcentaje de IVA aplicable a esta línea.
-    tax_rate = models.DecimalField(
-        max_digits=5,
-        decimal_places=2,
-        default=21.00
-    )
 
     def __str__(self):
         return self.description
@@ -123,39 +154,18 @@ class InvoiceLine(models.Model):
     @property
     def subtotal(self):
        """
-       Calcula el importe de la línea antes de impuestos.
+       Calcula el importe del concepto antes de impuestos.
+       Si no se indica cantidad, se considera una unidad.
        Redondea el resultado a dos decimales.
        """
-       importe = self.quantity * self.unit_price
+       cantidad = self.quantity if self.quantity is not None else Decimal("1")
+
+       importe = cantidad * self.unit_price
 
        return importe.quantize(
           Decimal("0.01"),
           rounding=ROUND_HALF_UP
        )
-
-    @property
-    def tax_amount(self):
-       """
-       Calcula el IVA correspondiente a esta línea.
-       Redondea el resultado a dos decimales.
-       """
-       importe = self.subtotal * self.tax_rate / Decimal("100")
-
-       return importe.quantize(
-           Decimal("0.01"),
-           rounding=ROUND_HALF_UP
-       )
-
-    @property
-    def total(self):
-       """
-       Calcula el importe total de la línea,
-       sumando la base imponible y el IVA.
-       """
-       importe = self.subtotal + self.tax_amount
-
-       return importe.quantize(
-           Decimal("0.01"),
-           rounding=ROUND_HALF_UP
-       )
+    
+ 
 

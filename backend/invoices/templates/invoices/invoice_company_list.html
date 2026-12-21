@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facturas por empresa - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Seleccionar empresa</h2>
+
+    <p>Selecciona la empresa cuyas facturas deseas consultar:</p>
+
+    {% if companies %}
+        <ul>
+            {% for company in companies %}
+                <li>
+                     <strong>{{ company.name }}</strong>
+                     <p>
+                        <a href="{% url 'invoice_create' company.pk %}">
+                         Nueva factura
+                        </a>
+                     </p>
+
+                      <a href="{% url 'invoice_list' company.pk %}">
+                             Seleccionar facturas
+                      </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Todavía no tienes empresas registradas.</p>
+        <a href="{% url 'company_create' %}">Registrar empresa</a>
+    {% endif %}
+
+    <p>
+        <a href="{% url 'dashboard' %}">Volver al panel principal</a>
+    </p>
+</body>
+</html>

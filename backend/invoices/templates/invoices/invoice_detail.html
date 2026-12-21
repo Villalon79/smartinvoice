@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle de factura - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Factura {{ invoice.number }}</h2>
+
+    <h3>Datos de la empresa emisora</h3>
+
+    <p><strong>{{ invoice.company.name }}</strong></p>
+    <p>NIF/CIF: {{ invoice.company.tax_id }}</p>
+    <p>Dirección: {{ invoice.company.address }}</p>
+    <p>Código postal: {{ invoice.company.postal_code }}</p>
+    <p>Localidad: {{ invoice.company.city }}</p>
+    <p>Provincia: {{ invoice.company.province }}</p>
+    <p>País: {{ invoice.company.country }}</p>
+    <p>Correo electrónico: {{ invoice.company.email }}</p>
+    <p>Teléfono: {{ invoice.company.phone }}</p>
+
+    <h3>Datos del cliente</h3>
+
+    <p><strong>{{ invoice.client_data.name }}</strong></p>
+    <p>NIF/CIF: {{ invoice.client_data.tax_id }}</p>
+    <p>Dirección: {{ invoice.client_data.address }}</p>
+    <p>Código postal: {{ invoice.client_data.postal_code }}</p>
+    <p>Localidad: {{ invoice.client_data.city }}</p>
+    <p>Provincia: {{ invoice.client_data.province }}</p>
+    <p>País: {{ invoice.client_data.country }}</p>
+    <p>Correo electrónico: {{ invoice.client_data.email }}</p>
+    <p>Teléfono: {{ invoice.client_data.phone }}</p>
+
+    <h3>Datos de la factura</h3>
+
+    <p>Fecha de emisión: {{ invoice.issue_date }}</p>
+
+    {% if invoice.due_date %}
+        <p>Fecha de vencimiento: {{ invoice.due_date }}</p>
+    {% endif %}
+
+    {% if invoice.status %}
+        <p>Estado: {{ invoice.get_status_display }}</p>
+    {% endif %}
+
+    <h3>Conceptos</h3>
+
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+                <th>Precio unitario</th>
+                <th>Importe</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for line in invoice.lines.all %}
+                <tr>
+                    <td>{{ line.description|linebreaksbr }}</td>
+                    <td>{% if line.quantity %}{{ line.quantity }}{% endif %}</td>
+                    <td>{{ line.unit_price }} €</td>
+                    <td>{{ line.subtotal }} €</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>Resumen económico</h3>
+
+    <p>Base imponible: {{ invoice.subtotal }} €</p>
+    <p>IVA ({{ invoice.tax_rate }} %): {{ invoice.tax_total }} €</p>
+    <p><strong>Total factura: {{ invoice.total }} €</strong></p>
+
+    <h3>Forma de pago</h3>
+
+    <p>{{ invoice.get_payment_method_display }}</p>
+
+    {% if invoice.payment_method == "transfer" %}
+        <p>{{ invoice.bank_details|linebreaksbr }}</p>
+    {% endif %}
+
+    {% if invoice.notes %}
+        <h3>Observaciones</h3>
+        <p>{{ invoice.notes|linebreaksbr }}</p>
+    {% endif %}
+
+    <p>
+        <a href="{% url 'invoice_list' invoice.company.pk %}">
+            Volver a las facturas
+        </a>
+    </p>
+</body>
+</html>

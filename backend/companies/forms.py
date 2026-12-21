@@ -25,6 +25,8 @@ class CompanyForm(forms.ModelForm):
             "country",
             "email",
             "phone",
+            "bank_account_holder",
+            "iban",
         ]
 
         labels = {
@@ -37,4 +39,6 @@ class CompanyForm(forms.ModelForm):
             "country": "País",
             "email": "Correo electrónico",
             "phone": "Teléfono",
+            "bank_account_holder": "Titular de la cuenta bancaria",
+            "iban": "IBAN",
         }

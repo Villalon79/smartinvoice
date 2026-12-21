@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar factura - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Registrar factura</h2>
+
+    <form method="post">
+    {% csrf_token %}
+
+    <h3>Datos de la factura</h3>
+
+    <p>
+        {{ form.number.label_tag }}
+        {{ form.number }}
+        {{ form.number.errors }}
+    </p>
+
+    <p>
+        {{ form.issue_date.label_tag }}
+        {{ form.issue_date }}
+        {{ form.issue_date.errors }}
+    </p>
+
+    <p>
+        {{ form.due_date.label_tag }}
+        {{ form.due_date }}
+        {{ form.due_date.errors }}
+    </p>
+
+    <p>
+        {{ form.status.label_tag }}
+        {{ form.status }}
+        {{ form.status.errors }}
+    </p>
+
+    <p>
+        {{ form.client.label_tag }}
+        {{ form.client }}
+        {{ form.client.errors }}
+    </p>
+
+    <h3>Conceptos</h3>
+
+    {{ line_formset.management_form }}
+
+    <div id="lineas-factura">
+        {% for line_form in line_formset %}
+            <div class="linea-factura">
+                <h4>Concepto</h4>
+
+                {{ line_form.id }}
+
+                <p>
+                    {{ line_form.description.label_tag }}
+                    {{ line_form.description }}
+                    {{ line_form.description.errors }}
+                </p>
+
+                <p>
+                    {{ line_form.quantity.label_tag }}
+                    {{ line_form.quantity }}
+                    {{ line_form.quantity.errors }}
+                </p>
+
+                <p>
+                    {{ line_form.unit_price.label_tag }}
+                    {{ line_form.unit_price }}
+                    {{ line_form.unit_price.errors }}
+                </p>
+
+                <p>
+                    Eliminar concepto:
+                    {{ line_form.DELETE }}
+                </p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <template id="formulario-vacio">
+        <div class="linea-factura">
+            <h4>Concepto</h4>
+
+            {{ line_formset.empty_form.id }}
+
+            <p>
+                {{ line_formset.empty_form.description.label_tag }}
+                {{ line_formset.empty_form.description }}
+            </p>
+
+            <p>
+                {{ line_formset.empty_form.quantity.label_tag }}
+                {{ line_formset.empty_form.quantity }}
+            </p>
+
+            <p>
+                {{ line_formset.empty_form.unit_price.label_tag }}
+                {{ line_formset.empty_form.unit_price }}
+            </p>
+
+            <p>
+                Eliminar concepto:
+                {{ line_formset.empty_form.DELETE }}
+            </p>
+        </div>
+    </template>
+
+    <button type="button" id="anadir-linea">
+        Añadir otro concepto
+    </button>
+
+    <h3>Resumen económico</h3>
+
+    <p>
+        Base imponible:
+        <strong id="base-imponible">0,00 €</strong>
+    </p>
+
+    <p>
+        {{ form.tax_rate.label_tag }}
+        {{ form.tax_rate }}
+        {{ form.tax_rate.errors }}
+    </p>
+
+    <p>
+        Importe del IVA:
+        <strong id="total-iva">0,00 €</strong>
+    </p>
+
+    <p>
+        Total de la factura:
+        <strong id="total-factura">0,00 €</strong>
+    </p>
+
+    <h3>Forma de pago</h3>
+
+    <p>
+        {{ form.payment_method.label_tag }}
+        {{ form.payment_method }}
+        {{ form.payment_method.errors }}
+    </p>
+
+    <p id="contenedor-datos-bancarios">
+        {{ form.bank_details.label_tag }}
+        {{ form.bank_details }}
+        {{ form.bank_details.errors }}
+    </p>
+
+    <h3>Observaciones</h3>
+
+    <p>
+        {{ form.notes.label_tag }}
+        {{ form.notes }}
+        {{ form.notes.errors }}
+    </p>
+
+    <p>
+        <button type="submit">Guardar factura</button>
+    </p>
+</form>
+
+    <p>
+        <a href="{% url 'invoice_list' view.kwargs.company_pk %}">
+            Volver a las facturas
+        </a>
+    </p>
+
+  
+<script>
+    // Contador de formularios de conceptos.
+    const totalForms = document.getElementById("id_lines-TOTAL_FORMS");
+
+    const contenedor = document.getElementById("lineas-factura");
+    const plantilla = document.getElementById("formulario-vacio");
+    const boton = document.getElementById("anadir-linea");
+
+    // Añade un nuevo concepto sin recargar la página.
+    boton.addEventListener("click", function () {
+        const nuevoFormulario = plantilla.innerHTML.replace(
+            /__prefix__/g,
+            totalForms.value
+        );
+
+        contenedor.insertAdjacentHTML("beforeend", nuevoFormulario);
+
+        totalForms.value = parseInt(totalForms.value) + 1;
+
+        calcularTotales();
+    });
+
+    // Calcula la base imponible, el IVA y el total.
+    const porcentajeIVA = document.getElementById("id_tax_rate");
+
+    function calcularTotales() {
+        let baseImponible = 0;
+
+        for (let i = 0; i < parseInt(totalForms.value); i++) {
+            const cantidadCampo = document.getElementById(
+                `id_lines-${i}-quantity`
+            );
+
+            const precioCampo = document.getElementById(
+                `id_lines-${i}-unit_price`
+            );
+
+            const eliminarCampo = document.getElementById(
+                `id_lines-${i}-DELETE`
+            );
+
+            if (!cantidadCampo || !precioCampo) {
+                continue;
+            }
+
+            // Ignora los conceptos marcados para eliminar.
+            if (eliminarCampo && eliminarCampo.checked) {
+                continue;
+            }
+
+            const cantidad = cantidadCampo.value.trim() === ""
+                ? 1
+                : parseFloat(cantidadCampo.value.replace(",", "."));
+
+            const precio = precioCampo.value.trim() === ""
+                ? 0
+                : parseFloat(precioCampo.value.replace(",", "."));
+
+            if (Number.isFinite(cantidad) && Number.isFinite(precio)) {
+                baseImponible += cantidad * precio;
+            }
+        }
+
+        // Redondea la base imponible a dos decimales.
+        baseImponible = Math.round((baseImponible + Number.EPSILON) * 100) / 100;
+
+        const iva = parseFloat(porcentajeIVA.value) || 0;
+        const importeIVA = Math.round(
+            (baseImponible * iva / 100 + Number.EPSILON) * 100
+        ) / 100;
+
+        const totalFactura = baseImponible + importeIVA;
+
+        // Muestra los importes en formato de euros.
+        const formatoEuros = new Intl.NumberFormat("es-ES", {
+            style: "currency",
+            currency: "EUR"
+        });
+
+        document.getElementById("base-imponible").textContent =
+            formatoEuros.format(baseImponible);
+
+        document.getElementById("total-iva").textContent =
+            formatoEuros.format(importeIVA);
+
+        document.getElementById("total-factura").textContent =
+            formatoEuros.format(totalFactura);
+    }
+
+    // Recalcula cuando se modifica cualquier concepto o el IVA.
+    contenedor.addEventListener("input", calcularTotales);
+    contenedor.addEventListener("change", calcularTotales);
+    porcentajeIVA.addEventListener("input", calcularTotales);
+    porcentajeIVA.addEventListener("change", calcularTotales);
+
+    // Controla la visibilidad de los datos bancarios.
+    const formaPago = document.getElementById("id_payment_method");
+    const datosBancarios = document.getElementById("id_bank_details");
+
+    function actualizarDatosBancarios() {
+        if (formaPago.value === "transfer") {
+            datosBancarios.closest("p").style.display = "block";
+        } else {
+            datosBancarios.closest("p").style.display = "none";
+        }
+    }
+
+    formaPago.addEventListener("change", actualizarDatosBancarios);
+
+    // Inicializa los importes y los datos bancarios.
+    actualizarDatosBancarios();
+    calcularTotales();
+</script>
+
+</body>
+</html>

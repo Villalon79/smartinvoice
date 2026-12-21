@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis clientes - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+    <h2>Mis clientes</h2>
+
+    <p>Estos son los clientes asociados a tu cuenta:</p>
+
+    <p>
+        <a href="{% url 'client_create' %}">Registrar nuevo cliente</a>
+    </p>
+
+    {% if clients %}
+        <ul>
+            {% for client in clients %}
+                <li>
+                    <strong>{{ client.name }}</strong>
+                    - NIF/CIF: {{ client.tax_id }}
+                    - Ciudad: {{ client.city }}
+
+                    <a href="{% url 'client_update' client.pk %}">
+                        Editar
+                    </a>
+                    
+                    <a href="{% url 'client_delete' client.pk %}">
+                       Eliminar
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Todavía no tienes clientes registrados.</p>
+    {% endif %}
+
+    <p>
+        <a href="{% url 'dashboard' %}">Volver al panel principal</a>
+    </p>
+</body>
+</html>

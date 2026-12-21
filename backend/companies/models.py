@@ -25,6 +25,16 @@ class Company(models.Model):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=20, blank=True)
 
+        # Datos bancarios de la empresa para recibir transferencias.
+    bank_account_holder = models.CharField(
+        max_length=150,
+        blank=True
+    )
+
+    iban = models.CharField(
+        max_length=34,
+        blank=True
+    )
     # Fecha de creación
     created_at = models.DateTimeField(auto_now_add=True)
 

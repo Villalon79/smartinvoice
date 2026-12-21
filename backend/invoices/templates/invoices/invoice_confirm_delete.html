@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eliminar factura - SmartInvoice</title>
+</head>
+<body>
+    <h1>SmartInvoice</h1>
+
+    <h2>Eliminar factura</h2>
+
+    <p>
+        ¿Estás seguro de que deseas eliminar la factura
+        <strong>{{ object.number }}</strong>?
+    </p>
+
+    <p>
+        Esta acción también eliminará todos los conceptos asociados
+        a esta factura y no se podrá deshacer.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <button type="submit">Sí, eliminar factura</button>
+    </form>
+
+    <p>
+        <a href="{% url 'invoice_list' object.company.pk %}">
+            Cancelar y volver a las facturas
+        </a>
+    </p>
+</body>
+</html>
