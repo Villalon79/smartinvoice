@@ -8,6 +8,9 @@ from .forms import InvoiceForm, InvoiceLineFormSet
 from django.db import transaction
 from django.http import HttpResponseRedirect
 
+from django.http import HttpResponse
+from .pdf import generar_factura_pdf
+
 
 class InvoiceCompanyListView(LoginRequiredMixin, ListView):
     """
@@ -314,3 +317,39 @@ class InvoiceDetailView(LoginRequiredMixin, DetailView):
             "company",
             "client"
         ).prefetch_related("lines")
+
+
+class InvoicePDFView(LoginRequiredMixin, DetailView):
+    """
+    Genera y devuelve el PDF de una factura.
+    Solo permite descargar facturas pertenecientes
+    a empresas del usuario que ha iniciado sesión.
+    """
+
+    model = Invoice
+    login_url = "login"
+
+    def get_queryset(self):
+        return Invoice.objects.filter(
+            company__owner=self.request.user
+        ).select_related(
+            "company", "client"
+        ).prefetch_related("lines")
+
+    def render_to_response(self, context, **response_kwargs):
+        invoice = self.object
+
+        # Generar el documento PDF.
+        pdf = generar_factura_pdf(invoice)
+
+        # Preparar la respuesta HTTP para descargarlo.
+        response = HttpResponse(
+            pdf.getvalue(),
+            content_type="application/pdf"
+        )
+
+        response["Content-Disposition"] = (
+            f'attachment; filename="factura_{invoice.number}.pdf"'
+        )
+
+        return response

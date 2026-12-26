@@ -7,6 +7,7 @@ from .views import (
     InvoiceDetailView,
     InvoiceUpdateView,
     InvoiceDeleteView,
+    InvoicePDFView,
 )
 
 
@@ -48,5 +49,11 @@ urlpatterns = [
     "empresa/<int:company_pk>/eliminar/<int:pk>/",
     InvoiceDeleteView.as_view(),
     name="invoice_delete",
+    ),
+
+    path(
+    "empresa/<int:company_pk>/factura/<int:pk>/pdf/",
+    InvoicePDFView.as_view(),
+    name="invoice_pdf",
     ),
 ]

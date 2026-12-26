@@ -93,6 +93,10 @@
         <a href="{% url 'invoice_list' invoice.company.pk %}">
             Volver a las facturas
         </a>
+
+        <a href="{% url 'invoice_pdf' company_pk=invoice.company.pk pk=invoice.pk %}">
+           Descargar PDF
+        </a>
     </p>
 </body>
 </html>
