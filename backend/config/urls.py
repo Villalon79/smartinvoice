@@ -15,4 +15,7 @@ urlpatterns = [
 
     # Aplicación de facturas.
     path("facturas/", include("invoices.urls")),
+
+    # Aplicación de la API REST.
+    path("api/", include("api.urls")),
 ]

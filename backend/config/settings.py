@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'companies',
     'clients',
     'invoices',
+    'api',
       # API REST...
     'rest_framework',
 ]
