@@ -1,3 +1,14 @@
+from rest_framework.response import Response
+
+from django.contrib.auth import authenticate, login, logout
+from django.views.decorators.csrf import csrf_protect
+
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.utils.decorators import method_decorator
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
@@ -8,7 +19,83 @@ from invoices.models import Invoice
 from .serializers import ClientSerializer, CompanySerializer, InvoiceSerializer
 
 
- 
+@ensure_csrf_cookie
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def csrf_token(request):
+    """
+    Proporciona el token CSRF necesario para las peticiones
+    del frontend.
+    """
+    return JsonResponse({
+        "csrfToken": get_token(request)
+    })
+
+
+@csrf_protect
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def login_view(request):
+    """
+    Comprueba las credenciales e inicia la sesión del usuario.
+    """
+
+    username = request.data.get("username")
+    password = request.data.get("password")
+
+    if not username or not password:
+        return Response(
+            {"error": "Debes introducir usuario y contraseña."},
+            status=400
+        )
+
+    user = authenticate(
+        request=request._request,
+        username=username,
+        password=password
+    )
+
+    if user is None:
+        return Response(
+            {"error": "Usuario o contraseña incorrectos."},
+            status=401
+        )
+
+    login(request._request, user)
+
+    return Response({
+        "message": "Inicio de sesión correcto.",
+        "username": user.username
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def current_user(request):
+    """
+    Devuelve los datos del usuario que tiene la sesión activa.
+    """
+
+    return Response({
+        "id": request.user.id,
+        "username": request.user.username,
+        "email": request.user.email,
+    })
+
+
+@csrf_protect
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def logout_view(request):
+    """
+    Cierra la sesión del usuario autenticado.
+    """
+
+    logout(request._request)
+
+    return Response({
+        "message": "Sesión cerrada correctamente."
+    })
 
 
 class ClientViewSet(viewsets.ModelViewSet):
