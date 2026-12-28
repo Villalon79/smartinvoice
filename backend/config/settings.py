@@ -132,6 +132,12 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 
+# Dirección utilizada para acceder a los archivos multimedia.
+MEDIA_URL = '/media/'
+
+# Carpeta física donde Django almacenará las imágenes.
+MEDIA_ROOT = BASE_DIR / 'media'
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
 

@@ -22,6 +22,62 @@ function App() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [user, setUser] = useState(null)
+    // Guarda la sección del panel que está seleccionada.
+  // Al iniciar sesión, comenzaremos mostrando la página de inicio.
+  const [activeSection, setActiveSection] = useState('inicio')
+    // Almacena la lista de empresas recibidas desde el backend.
+  const [companies, setCompanies] = useState([])
+
+  // Indica si estamos esperando la respuesta de la API.
+  const [loadingCompanies, setLoadingCompanies] = useState(false)
+
+  // Almacena posibles errores al consultar las empresas.
+  const [companiesError, setCompaniesError] = useState('')
+
+    // Guarda los archivos seleccionados para cada empresa.
+  const [companyFiles, setCompanyFiles] = useState({})
+
+  // Identifica qué empresa está enviando sus imágenes.
+  const [uploadingCompanyId, setUploadingCompanyId] = useState(null)
+
+  // Guarda las facturas recibidas desde el backend.
+const [invoices, setInvoices] = useState([])
+
+// Indica si estamos consultando las facturas.
+const [loadingInvoices, setLoadingInvoices] = useState(false)
+
+// Guarda los posibles errores al consultar las facturas.
+const [invoicesError, setInvoicesError] = useState('')
+
+// Guarda la lista de clientes recibidos desde Django.
+const [clients, setClients] = useState([])
+
+// Guarda los datos que el usuario introducirá al crear una factura.
+const [newInvoice, setNewInvoice] = useState({
+  company: '',
+  client: '',
+  number: '',
+  issue_date: '',
+  due_date: '',
+  status: 'draft',
+  notes: '',
+  payment_method: 'cash',
+  tax_rate: '21.00',
+  lines: [
+    {
+      description: '',
+      quantity: '1',
+      unit_price: '',
+    },
+  ],
+})
+
+// Indica si estamos guardando una factura.
+const [savingInvoice, setSavingInvoice] = useState(false)
+
+// Guarda el identificador de la factura que estamos editando.
+// Si es null, estamos creando una factura nueva.
+const [editingInvoiceId, setEditingInvoiceId] = useState(null)
 
   useEffect(() => {
     const obtenerTokenCSRF = async () => {
@@ -116,62 +172,1098 @@ function App() {
   }
 }
 
-  return (
-    <main className="login-container">
-      <section className="login-card">
-        <h1>SmartInvoice</h1>
 
-        <p className="login-subtitle">
-          Gestión y emisión de facturas
-        </p>
-         
-        {user && (
-          <div>
-            <p>Bienvenido, {user.username}</p>
+  // Consulta las empresas del usuario autenticado en el backend.
+  const obtenerEmpresas = async () => {
 
-               <button type="button" onClick={handleLogout}>
-                 Cerrar sesión
-               </button>
+    // Activamos el indicador de carga y limpiamos errores anteriores.
+    setLoadingCompanies(true)
+    setCompaniesError('')
+
+    try {
+      // Solicitamos las empresas utilizando la sesión Django activa.
+      const response = await fetch('/api/companies/')
+
+      // Convertimos la respuesta del backend a formato JSON.
+      const data = await response.json()
+
+      // Comprobamos si la petición ha devuelto algún error.
+      if (!response.ok) {
+        throw new Error(
+          data.detail || 'No se pudieron obtener las empresas.'
+        )
+      }
+
+      // Guardamos las empresas recibidas en el estado de React.
+      setCompanies(data)
+
+    } catch (error) {
+      // Guardamos el error para mostrarlo posteriormente en pantalla.
+      setCompaniesError(error.message)
+
+    } finally {
+      // Desactivamos el indicador de carga tanto si hay éxito como error.
+      setLoadingCompanies(false)
+    }
+  }
+
+// Consulta los clientes del usuario autenticado en Django.
+const obtenerClientes = async () => {
+  try {
+    // Solicitamos los clientes a la API REST.
+    const response = await fetch('/api/clients/')
+
+    // Convertimos la respuesta a JSON.
+    const data = await response.json()
+
+    // Comprobamos si la petición ha terminado correctamente.
+    if (!response.ok) {
+      throw new Error(
+        data.detail || 'No se pudieron obtener los clientes.'
+      )
+    }
+
+    // Guardamos los clientes en el estado de React.
+    setClients(data)
+  } catch (error) {
+    // Mostramos el error en la sección de facturas.
+    setInvoicesError(error.message)
+  }
+}
+
+// Añade una nueva línea de concepto a la factura.
+const agregarLinea = () => {
+  setNewInvoice((previousInvoice) => ({
+    ...previousInvoice,
+    lines: [
+      ...previousInvoice.lines,
+      {
+        description: '',
+        quantity: '1',
+        unit_price: '',
+      },
+    ],
+  }))
+}
+
+// Elimina una línea de concepto según su posición.
+const eliminarLinea = (index) => {
+  setNewInvoice((previousInvoice) => ({
+    ...previousInvoice,
+    lines: previousInvoice.lines.filter(
+      (_, lineIndex) => lineIndex !== index
+    ),
+  }))
+}
+
+// Actualiza un campo concreto de una línea de factura.
+const actualizarLinea = (index, field, value) => {
+  setNewInvoice((previousInvoice) => ({
+    ...previousInvoice,
+    lines: previousInvoice.lines.map((line, lineIndex) =>
+      lineIndex === index
+        ? {
+            ...line,
+            [field]: value,
+          }
+        : line
+    ),
+  }))
+}
+
+// Actualiza cualquier campo general de la nueva factura.
+const actualizarFactura = (field, value) => {
+  setNewInvoice((previousInvoice) => ({
+    ...previousInvoice,
+    [field]: value,
+  }))
+}
+
+// Carga los datos de una factura existente en el formulario.
+const editarFactura = (invoice) => {
+  // Guardamos el identificador de la factura que vamos a modificar.
+  setEditingInvoiceId(invoice.id)
+
+  // Copiamos los datos generales de la factura.
+  setNewInvoice({
+    company: String(invoice.company),
+    client: String(invoice.client),
+    number: invoice.number,
+    issue_date: invoice.issue_date,
+    due_date: invoice.due_date || '',
+    status: invoice.status,
+    notes: invoice.notes || '',
+    payment_method: invoice.payment_method,
+    tax_rate: String(invoice.tax_rate),
+
+    // Recuperamos los conceptos conservando sus identificadores.
+  lines: invoice.lines.map((line) => ({
+  // Django necesita este ID para reconocer que la línea ya existe.
+  id: line.id,
+  description: line.description,
+  quantity: line.quantity ?? '1',
+  unit_price: String(line.unit_price),
+})),
+  })
+
+  // Subimos hasta el formulario para facilitar su edición.
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth',
+  })
+}
+
+// Cancela la edición y restablece el formulario de factura.
+const cancelarEdicion = () => {
+  // Salimos del modo edición.
+  setEditingInvoiceId(null)
+
+  // Restablecemos todos los campos del formulario.
+  setNewInvoice({
+    company: '',
+    client: '',
+    number: '',
+    issue_date: '',
+    due_date: '',
+    status: 'draft',
+    notes: '',
+    payment_method: 'cash',
+    tax_rate: '21.00',
+    lines: [
+      {
+        description: '',
+        quantity: '1',
+        unit_price: '',
+      },
+    ],
+  })
+}
+
+// Crea una factura nueva o actualiza una factura existente.
+const crearFactura = async (event) => {
+  // Evitamos que el formulario recargue la página.
+  event.preventDefault()
+
+  // Activamos el indicador de guardado.
+  setSavingInvoice(true)
+
+  // Limpiamos los errores anteriores.
+  setInvoicesError('')
+
+  try {
+    // Preparamos los datos que recibirá Django.
+    const facturaData = {
+      ...newInvoice,
+      due_date: newInvoice.due_date || null,
+    }
+
+    // Comprobamos si estamos creando o editando.
+    const isEditing = editingInvoiceId !== null
+
+    // Elegimos el método HTTP según la operación.
+    const method = isEditing ? 'PATCH' : 'POST'
+
+    // Construimos la URL correspondiente.
+    const url = isEditing
+      ? `/api/invoices/${editingInvoiceId}/`
+      : '/api/invoices/'
+
+    // Enviamos los datos a Django.
+    const response = await fetch(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': obtenerCookie('csrftoken'),
+      },
+      body: JSON.stringify(facturaData),
+    })
+
+    // Leemos la respuesta del servidor.
+    const data = await response.json()
+
+    // Comprobamos si Django ha aceptado la operación.
+    if (!response.ok) {
+      throw new Error(
+        JSON.stringify(data) || 'No se pudo guardar la factura.'
+      )
+    }
+
+    // Actualizamos el listado de facturas.
+    await obtenerFacturas()
+
+    // Salimos del modo edición.
+    setEditingInvoiceId(null)
+
+    // Limpiamos el formulario.
+    setNewInvoice({
+      company: '',
+      client: '',
+      number: '',
+      issue_date: '',
+      due_date: '',
+      status: 'draft',
+      notes: '',
+      payment_method: 'cash',
+      tax_rate: '21.00',
+      lines: [
+        {
+          description: '',
+          quantity: '1',
+          unit_price: '',
+        },
+      ],
+    })
+
+  } catch (error) {
+    // Mostramos los errores recibidos del backend.
+    setInvoicesError(error.message)
+
+  } finally {
+    // Desactivamos el indicador de guardado.
+    setSavingInvoice(false)
+  }
+}
+
+// Elimina una factura mediante la API REST de Django.
+const eliminarFactura = async (invoiceId) => {
+  // Pedimos confirmación antes de eliminar definitivamente.
+  const confirmar = window.confirm(
+    '¿Estás seguro de que quieres eliminar esta factura?'
+  )
+
+  // Si el usuario cancela, detenemos la operación.
+  if (!confirmar) {
+    return
+  }
+
+  try {
+    // Enviamos la petición DELETE a Django.
+    const response = await fetch(`/api/invoices/${invoiceId}/`, {
+      method: 'DELETE',
+      headers: {
+        'X-CSRFToken': obtenerCookie('csrftoken'),
+      },
+    })
+
+    // Comprobamos si Django ha eliminado la factura.
+    if (!response.ok) {
+      throw new Error('No se pudo eliminar la factura.')
+    }
+
+    // Actualizamos el listado después de eliminarla.
+    await obtenerFacturas()
+
+  } catch (error) {
+    // Mostramos cualquier error producido durante la eliminación.
+    setInvoicesError(error.message)
+  }
+}
+
+  // Consulta las facturas del usuario autenticado en el backend.
+  const obtenerFacturas = async () => {
+  // Activamos el indicador de carga y limpiamos errores anteriores.
+     setLoadingInvoices(true)
+     setInvoicesError('')
+
+     try {
+       // Solicitamos las facturas utilizando la sesión Django activa.
+       const response = await fetch('/api/invoices/')
+
+       // Convertimos la respuesta del backend a formato JSON.
+       const data = await response.json()
+
+       // Comprobamos si la petición ha devuelto algún error.
+       if (!response.ok) {
+         throw new Error(
+           data.detail || 'No se pudieron obtener las facturas.'
+        )
+      }
+
+       // Guardamos las facturas recibidas en el estado de React.
+       setInvoices(data)
+
+     } catch (error) {
+       // Guardamos el error para mostrarlo posteriormente en pantalla.
+      setInvoicesError(error.message)
+
+     } finally {
+       // Desactivamos el indicador de carga tanto si hay éxito como error.
+       setLoadingInvoices(false)
+   }
+  }
+
+
+    // Guarda el archivo seleccionado para una empresa y un campo concreto.
+  const handleCompanyFileChange = (companyId, field, file) => {
+
+    // Actualizamos únicamente el archivo seleccionado.
+    setCompanyFiles((previousFiles) => ({
+      ...previousFiles,
+      [companyId]: {
+        ...previousFiles[companyId],
+        [field]: file,
+      },
+    }))
+  }
+
+  // Envía el logotipo y el sello de una empresa al backend.
+  const subirImagenesEmpresa = async (companyId) => {
+
+    // Recuperamos los archivos seleccionados para esta empresa.
+    const files = companyFiles[companyId]
+
+    // Creamos el formulario que transportará los archivos.
+    const formData = new FormData()
+
+    // Añadimos el logotipo solamente si se ha seleccionado.
+    if (files?.logo) {
+      formData.append('logo', files.logo)
+    }
+
+    // Añadimos el sello solamente si se ha seleccionado.
+    if (files?.stamp) {
+      formData.append('stamp', files.stamp)
+    }
+
+    // Evitamos enviar una petición sin archivos.
+    if (!files?.logo && !files?.stamp) {
+      setCompaniesError('Selecciona al menos una imagen.')
+      return
+    }
+
+    // Indicamos qué empresa está realizando la subida.
+    setUploadingCompanyId(companyId)
+    setCompaniesError('')
+
+    try {
+      // Actualizamos únicamente los campos de imagen de la empresa.
+      const response = await fetch(`/api/companies/${companyId}/`, {
+        method: 'PATCH',
+        headers: {
+          'X-CSRFToken': obtenerCookie('csrftoken'),
+        },
+        body: formData,
+      })
+
+      // Leemos la respuesta del servidor.
+      const data = await response.json()
+
+      // Comprobamos si el backend ha aceptado los archivos.
+      if (!response.ok) {
+        throw new Error(
+          JSON.stringify(data) || 'No se pudieron subir las imágenes.'
+        )
+      }
+
+      // Volvemos a consultar las empresas para actualizar los datos.
+      await obtenerEmpresas()
+
+      // Limpiamos los archivos seleccionados tras la subida correcta.
+      setCompanyFiles((previousFiles) => ({
+        ...previousFiles,
+        [companyId]: {
+          logo: null,
+          stamp: null,
+        },
+      }))
+
+    } catch (error) {
+      // Mostramos cualquier problema durante la subida.
+      setCompaniesError(error.message)
+
+    } finally {
+      // Indicamos que la subida ha terminado.
+      setUploadingCompanyId(null)
+    }
+  }
+
+    // Detecta cuándo el usuario entra en la sección Empresas.
+  useEffect(() => {
+
+    // Si la sección seleccionada es Empresas, consultamos el backend.
+    if (activeSection === 'empresas' && user) {
+      obtenerEmpresas()
+    }
+
+  }, [activeSection, user])
+
+
+  // Detecta cuándo el usuario entra en la sección Facturas.
+useEffect(() => {
+  const cargarDatosFacturas = async () => {
+    // Consultamos las tres fuentes de datos necesarias.
+    try {
+      await Promise.all([
+        obtenerEmpresas(),
+        obtenerFacturas(),
+        obtenerClientes(),
+      ])
+    } catch (error) {
+      setInvoicesError(error.message)
+    }
+  }
+
+  // Solo cargamos los datos si hay un usuario autenticado.
+  if (activeSection === 'facturas' && user) {
+    cargarDatosFacturas()
+  }
+}, [activeSection, user])
+   
+   
+return (
+  <>
+    {/* Comprobamos si existe un usuario autenticado */}
+    {user ? (
+
+      /* =====================================
+         PANEL PRINCIPAL DE SMARTINVOICE
+         ===================================== */
+      <div className="dashboard-container">
+
+        {/* Menú lateral de navegación */}
+        <aside className="sidebar">
+
+          {/* Nombre de la aplicación */}
+          <h2>SmartInvoice</h2>
+
+          {/* Opciones de navegación */}
+          <nav className="sidebar-menu">
+
+            {/* Botón de inicio */}
+            <button
+              type="button"
+              className={activeSection === 'inicio' ? 'active' : ''}
+              onClick={() => setActiveSection('inicio')}
+            >
+              Inicio
+            </button>
+
+            {/* Botón de empresas */}
+            <button
+              type="button"
+              className={activeSection === 'empresas' ? 'active' : ''}
+              onClick={() => setActiveSection('empresas')}
+            >
+              Empresas
+            </button>
+
+            {/* Botón de clientes */}
+            <button
+              type="button"
+              className={activeSection === 'clientes' ? 'active' : ''}
+              onClick={() => setActiveSection('clientes')}
+            >
+              Clientes
+            </button>
+
+            {/* Botón de facturas */}
+            <button
+              type="button"
+              className={activeSection === 'facturas' ? 'active' : ''}
+              onClick={() => setActiveSection('facturas')}
+            >
+              Facturas
+            </button>
+
+          </nav>
+
+          {/* Botón de cierre de sesión */}
+          <div className="sidebar-footer">
+            <button type="button" onClick={handleLogout}>
+              Cerrar sesión
+            </button>
           </div>
-        )}
 
-        <h2>Iniciar sesión</h2>
+        </aside>
 
-        <form onSubmit={handleLogin}>
-          <div className="form-group">
-            <label htmlFor="username">Usuario</label>
-            <input
-              type="text"
-              id="username"
-              name="username"
-              placeholder="Introduce tu usuario"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
+        {/* Área central del panel */}
+        <main className="dashboard-content">
+
+          {/* Cabecera de bienvenida */}
+          <header className="dashboard-header">
+            <h1>Bienvenido, {user.username}</h1>
+            <p>Panel de administración de SmartInvoice</p>
+          </header>
+
+           {/* Mostramos el contenido según la opción seleccionada */}
+<div className="dashboard-card">
+
+  {/* Sección de inicio */}
+  {activeSection === 'inicio' && (
+    <>
+      <h3>Inicio</h3>
+      <p>
+        Bienvenido a SmartInvoice. Desde aquí podrás gestionar
+        tus empresas, clientes y facturas.
+      </p>
+    </>
+  )}
+  
+  {/* Sección de empresas */}
+{activeSection === 'empresas' && (
+  <>
+    <h3>Empresas</h3>
+
+    {/* Indicamos que estamos consultando los datos */}
+    {loadingCompanies && (
+      <p>Cargando empresas...</p>
+    )}
+
+    {/* Mostramos los posibles errores */}
+    {companiesError && (
+      <p className="error-message">{companiesError}</p>
+    )}
+
+    {/* Mostramos un mensaje si no existen empresas */}
+    {!loadingCompanies &&
+      !companiesError &&
+      companies.length === 0 && (
+        <p>No tienes empresas registradas.</p>
+      )}
+
+    {/* Recorremos y mostramos las empresas recibidas */}
+    {!loadingCompanies &&
+      companies.map((company) => (
+        <div className="dashboard-card" key={company.id}>
+
+          <h4>{company.name}</h4>
+
+          <p><strong>NIF:</strong> {company.tax_id}</p>
+
+          <p><strong>Dirección:</strong> {company.address}</p>
+
+          <p>
+            <strong>Localidad:</strong> {company.city}
+            {' - '}
+            {company.province}
+          </p>
+
+          <p><strong>País:</strong> {company.country}</p>
+
+          <p><strong>Email:</strong> {company.email}</p>
+
+          <p><strong>Teléfono:</strong> {company.phone}</p>
+
+          <hr />
+
+          {/* Gestión del logotipo */}
+          <h4>Logotipo de la empresa</h4>
+
+          {company.logo && (
+            <img
+              src={company.logo}
+              alt={`Logotipo de ${company.name}`}
+              style={{ maxWidth: '180px', maxHeight: '100px' }}
             />
-          </div>
+          )}
 
-          <div className="form-group">
-            <label htmlFor="password">Contraseña</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              placeholder="Introduce tu contraseña"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(event) =>
+              handleCompanyFileChange(
+                company.id,
+                'logo',
+                event.target.files[0]
+              )
+            }
+          />
+
+          {/* Gestión del sello */}
+          <h4>Sello de la empresa</h4>
+
+          {company.stamp && (
+            <img
+              src={company.stamp}
+              alt={`Sello de ${company.name}`}
+              style={{ maxWidth: '180px', maxHeight: '100px' }}
             />
-          </div>
+          )}
 
-          <button type="submit" disabled={!csrfToken}>
-            Entrar
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(event) =>
+              handleCompanyFileChange(
+                company.id,
+                'stamp',
+                event.target.files[0]
+              )
+            }
+          />
+
+          {/* Botón para enviar las imágenes */}
+          <button
+            onClick={() => subirImagenesEmpresa(company.id)}
+            disabled={uploadingCompanyId === company.id}
+          >
+            {uploadingCompanyId === company.id
+              ? 'Subiendo imágenes...'
+              : 'Guardar imágenes'}
           </button>
 
-          {error && <p className="error-message">{error}</p>}
-          {message && <p className="success-message">{message}</p>}
-        </form>
-      </section>
-    </main>
-  )
+        </div>
+      ))}
+  </>
+)}
+
+  {/* Sección de clientes */}
+  {activeSection === 'clientes' && (
+    <>
+      <h3>Clientes</h3>
+      <p>
+        En esta sección podrás consultar y gestionar
+        tus clientes.
+      </p>
+    </>
+  )}
+ 
+  {/* Sección de facturas */}
+{activeSection === 'facturas' && (
+  <>
+    <h3>Facturas</h3>
+
+        {/* Formulario para crear una nueva factura. */}
+    <div className="dashboard-card">
+      <h4>Nueva factura</h4>
+
+      <form onSubmit={crearFactura}>
+
+        {/* Selección de la empresa emisora. */}
+        <div className="form-group">
+          <label>Empresa emisora</label>
+          <select
+            value={newInvoice.company}
+            onChange={(event) =>
+              actualizarFactura('company', event.target.value)
+            }
+            required
+          >
+            <option value="">Selecciona una empresa</option>
+            {companies.map((company) => (
+              <option key={company.id} value={company.id}>
+                {company.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Selección del cliente. */}
+        <div className="form-group">
+          <label>Cliente</label>
+          <select
+            value={newInvoice.client}
+            onChange={(event) =>
+              actualizarFactura('client', event.target.value)
+            }
+            required
+          >
+            <option value="">Selecciona un cliente</option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Número de factura. */}
+        <div className="form-group">
+          <label>Número de factura</label>
+          <input
+            type="text"
+            value={newInvoice.number}
+            onChange={(event) =>
+              actualizarFactura('number', event.target.value)
+            }
+            required
+          />
+        </div>
+
+        {/* Fecha de emisión. */}
+        <div className="form-group">
+          <label>Fecha de emisión</label>
+          <input
+            type="date"
+            value={newInvoice.issue_date}
+            onChange={(event) =>
+              actualizarFactura('issue_date', event.target.value)
+            }
+            required
+          />
+        </div>
+
+        {/* Fecha de vencimiento. */}
+        <div className="form-group">
+          <label>Fecha de vencimiento</label>
+          <input
+            type="date"
+            value={newInvoice.due_date}
+            onChange={(event) =>
+              actualizarFactura('due_date', event.target.value)
+            }
+          />
+        </div>
+
+        {/* Tipo de IVA. */}
+        <div className="form-group">
+          <label>IVA (%)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={newInvoice.tax_rate}
+            onChange={(event) =>
+              actualizarFactura('tax_rate', event.target.value)
+            }
+            required
+          />
+        </div>
+
+        {/* Forma de pago. */}
+        <div className="form-group">
+          <label>Forma de pago</label>
+          <select
+            value={newInvoice.payment_method}
+            onChange={(event) =>
+              actualizarFactura('payment_method', event.target.value)
+            }
+          >
+            <option value="cash">Al contado</option>
+            <option value="transfer">Transferencia bancaria</option>
+          </select>
+        </div>
+
+        {/* Estado inicial de la factura. */}
+        <div className="form-group">
+          <label>Estado</label>
+          <select
+            value={newInvoice.status}
+            onChange={(event) =>
+              actualizarFactura('status', event.target.value)
+            }
+          >
+            <option value="draft">Borrador</option>
+            <option value="issued">Emitida</option>
+            <option value="paid">Pagada</option>
+            <option value="cancelled">Anulada</option>
+          </select>
+        </div>
+
+        {/* Observaciones de la factura. */}
+        <div className="form-group">
+          <label>Observaciones</label>
+          <textarea
+            value={newInvoice.notes}
+            onChange={(event) =>
+              actualizarFactura('notes', event.target.value)
+            }
+          />
+        </div>
+
+        {/* Sección de conceptos de la factura. */}
+<div className="invoice-lines">
+  <h4>Conceptos de la factura</h4>
+
+  {/* Recorremos todas las líneas de la factura. */}
+  {newInvoice.lines.map((line, index) => (
+    <div className="form-group" key={index}>
+      <h5>Concepto {index + 1}</h5>
+
+      {/* Descripción del concepto. */}
+      <label>Descripción</label>
+      <input
+        type="text"
+        value={line.description}
+        onChange={(event) =>
+          actualizarLinea(index, 'description', event.target.value)
+        }
+        required
+      />
+
+      {/* Cantidad del concepto. */}
+      <label>Cantidad</label>
+      <input
+        type="number"
+        min="0.01"
+        step="0.01"
+        value={line.quantity}
+        onChange={(event) =>
+          actualizarLinea(index, 'quantity', event.target.value)
+        }
+        required
+      />
+
+      {/* Precio unitario del concepto. */}
+      <label>Precio unitario (€)</label>
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        value={line.unit_price}
+        onChange={(event) =>
+          actualizarLinea(index, 'unit_price', event.target.value)
+        }
+        required
+      />
+
+      {/* Botón para eliminar el concepto. */}
+      {newInvoice.lines.length > 1 && (
+        <button
+          type="button"
+          onClick={() => eliminarLinea(index)}
+        >
+          Eliminar concepto
+        </button>
+      )}
+
+      <hr />
+    </div>
+  ))}
+
+  {/* Botón para añadir otro concepto. */}
+  <button
+    type="button"
+    onClick={agregarLinea}
+  >
+    Añadir concepto
+  </button>
+</div>
+
+        {/* Botón para crear una factura o guardar sus modificaciones. */}
+<button type="submit" disabled={savingInvoice}>
+  {savingInvoice
+    ? 'Guardando...'
+    : editingInvoiceId !== null
+      ? 'Guardar cambios'
+      : 'Crear factura'}
+</button>
+
+{/* Botón para cancelar la edición de una factura. */}
+{editingInvoiceId !== null && (
+  <button
+    type="button"
+    onClick={cancelarEdicion}
+  >
+    Cancelar edición
+  </button>
+)}
+
+      </form>
+    </div>
+
+    {/* Indicamos que estamos consultando los datos. */}
+    {loadingInvoices && (
+      <p>Cargando facturas...</p>
+    )}
+
+    {/* Mostramos los posibles errores. */}
+    {invoicesError && (
+      <p className="error-message">{invoicesError}</p>
+    )}
+
+    {/* Mostramos un mensaje si no existen facturas. */}
+    {!loadingInvoices &&
+      !invoicesError &&
+      invoices.length === 0 && (
+        <p>No tienes facturas registradas.</p>
+      )}
+
+    {/* Recorremos y mostramos las facturas recibidas. */}
+    {!loadingInvoices &&
+      invoices.map((invoice) => (
+         <div className="dashboard-card" key={invoice.id}>
+
+  {/* Número de factura. */}
+  <h4>Factura {invoice.number}</h4>
+
+  {/* Empresa emisora. */}
+  <p>
+    <strong>Empresa:</strong> {invoice.company_name}
+  </p>
+
+  {/* Cliente de la factura. */}
+  <p>
+    <strong>Cliente:</strong> {invoice.client_name}
+  </p>
+
+  {/* Fecha de emisión. */}
+  <p>
+    <strong>Fecha de emisión:</strong>{' '}
+    {invoice.issue_date}
+  </p>
+
+  {/* Observaciones de la factura. */}
+{invoice.notes && (
+  <p>
+    <strong>Observaciones:</strong>{' '}
+    {invoice.notes}
+  </p>
+)}
+
+  {/* Conceptos incluidos en la factura. */}
+  <h4>Conceptos</h4>
+
+  {invoice.lines && invoice.lines.map((line) => (
+    <div key={line.id}>
+      <p>
+        <strong>Descripción:</strong>{' '}
+        {line.description}
+      </p>
+
+      <p>
+        <strong>Cantidad:</strong>{' '}
+        {line.quantity}
+      </p>
+
+      <p>
+        <strong>Precio unitario:</strong>{' '}
+        {Number(line.unit_price).toFixed(2)} €
+      </p>
+
+      <p>
+        <strong>Importe:</strong>{' '}
+        {Number(line.subtotal).toFixed(2)} €
+      </p>
+    </div>
+  ))}
+
+  <hr />
+
+  {/* Base imponible. */}
+  <p>
+    <strong>Base imponible:</strong>{' '}
+    {Number(invoice.subtotal).toFixed(2)} €
+  </p>
+
+  {/* IVA aplicado. */}
+  <p>
+    <strong>IVA ({invoice.tax_rate}%):</strong>{' '}
+    {Number(invoice.tax_total).toFixed(2)} €
+  </p>
+
+  {/* Total de la factura. */}
+  <p>
+    <strong>Total:</strong>{' '}
+    {Number(invoice.total).toFixed(2)} €
+  </p>
+
+   {/* Estado de la factura traducido al español. */}
+<p>
+  <strong>Estado:</strong>{' '}
+  {
+    {
+      draft: 'Borrador',
+      issued: 'Emitida',
+      paid: 'Pagada',
+      cancelled: 'Anulada',
+    }[invoice.status] || invoice.status
+  }
+</p>
+
+{/* Botón para cargar esta factura en el formulario de edición. */}
+<button
+  type="button"
+  onClick={() => editarFactura(invoice)}
+>
+  Editar
+</button>
+
+{/* Botón para eliminar esta factura. */}
+<button
+  type="button"
+  onClick={() => eliminarFactura(invoice.id)}
+>
+  Eliminar
+</button>
+
+{/* Botón para descargar la factura en PDF. */}
+<button
+  onClick={() => {
+    // Construimos la URL utilizando los identificadores de la factura.
+    const pdfUrl = `/facturas/empresa/${invoice.company}/factura/${invoice.id}/pdf/`
+
+    // Abrimos el PDF en una nueva pestaña.
+    window.open(pdfUrl, '_blank')
+  }}
+>
+  Descargar PDF
+</button>
+</div>
+      ))}
+  </>
+)}
+</div>
+
+        </main>
+
+      </div>
+
+    ) : (
+
+      /* =====================================
+         FORMULARIO DE INICIO DE SESIÓN
+         ===================================== */
+      <main className="login-container">
+        <section className="login-card">
+
+          <h1>SmartInvoice</h1>
+
+          <p className="login-subtitle">
+            Gestión y emisión de facturas
+          </p>
+
+          <h2>Iniciar sesión</h2>
+
+          <form onSubmit={handleLogin}>
+
+            {/* Campo para introducir el nombre de usuario */}
+            <div className="form-group">
+              <label htmlFor="username">Usuario</label>
+
+              <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Introduce tu usuario"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+            </div>
+
+            {/* Campo para introducir la contraseña */}
+            <div className="form-group">
+              <label htmlFor="password">Contraseña</label>
+
+              <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Introduce tu contraseña"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+
+            {/* Botón para iniciar sesión */}
+            <button type="submit" disabled={!csrfToken}>
+              Entrar
+            </button>
+
+            {/* Mensajes de error y confirmación */}
+            {error && <p className="error-message">{error}</p>}
+            {message && <p className="success-message">{message}</p>}
+
+          </form>
+
+        </section>
+      </main>
+
+    )}
+  </>
+)
+
+
 }
 
 export default App

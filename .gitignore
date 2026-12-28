@@ -27,3 +27,6 @@ build/
 # Archivos del sistema
 .DS_Store
 Thumbs.db
+
+# Archivos multimedia subidos por los usuarios
+/backend/media/

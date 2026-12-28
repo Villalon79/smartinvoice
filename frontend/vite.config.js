@@ -3,12 +3,19 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
-  server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
+   server: {
+  proxy: {
+    // Envía las peticiones de la API al backend Django.
+    '/api': {
+      target: 'http://localhost:8000',
+      changeOrigin: true,
+    },
+
+    // Envía las peticiones de facturas al backend Django.
+    '/facturas': {
+      target: 'http://localhost:8000',
+      changeOrigin: true,
     },
   },
+},
 })

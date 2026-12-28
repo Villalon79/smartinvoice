@@ -1,4 +1,9 @@
 
+/* =========================================
+   1. ESTILOS GENERALES DEL LOGIN
+   ========================================= */
+
+/* Centra el formulario y ocupa toda la altura de la pantalla */
 .login-container {
   min-height: 100vh;
   display: flex;
@@ -8,6 +13,7 @@
   padding: 20px;
 }
 
+/* Tarjeta blanca que contiene el formulario de acceso */
 .login-card {
   width: 100%;
   max-width: 420px;
@@ -36,6 +42,7 @@
   margin-bottom: 25px;
 }
 
+/* Organización vertical de las etiquetas y campos */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -61,6 +68,7 @@
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
 }
 
+/* Botón de acceso */
 .login-card button {
   width: 100%;
   padding: 13px;
@@ -77,8 +85,194 @@
   background: #1d4ed8;
 }
 
-/* Adaptación para móviles */
+/* Mensajes que devuelve el proceso de autenticación */
+.error-message {
+  color: #dc2626;
+}
+
+.success-message {
+  color: #16a34a;
+}
+
+
+/* =========================================
+   2. ESTRUCTURA GENERAL DEL PANEL
+   ========================================= */
+
+/* Contenedor que organiza el menú y el contenido */
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  background: #f1f5f9;
+  font-family: Arial, sans-serif;
+}
+
+
+/* =========================================
+   3. MENÚ LATERAL (SIDEBAR)
+   ========================================= */
+
+/* Barra lateral izquierda con las opciones de navegación */
+.sidebar {
+  width: 250px;
+  min-width: 250px;
+  background: #1e293b;
+  color: white;
+  padding: 25px 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Nombre de la aplicación dentro del menú */
+.sidebar h2 {
+  font-size: 24px;
+  margin: 0 0 35px;
+  color: white;
+}
+
+/* Opciones del menú lateral */
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Estilo común de cada opción del menú */
+.sidebar-menu button {
+  width: 100%;
+  padding: 13px 15px;
+  background: transparent;
+  color: #cbd5e1;
+  border: none;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Cambio de color al pasar el ratón */
+.sidebar-menu button:hover {
+  background: #334155;
+  color: white;
+}
+
+/* Identifica visualmente la sección seleccionada */
+.sidebar-menu button.active {
+  background: #2563eb;
+  color: white;
+}
+
+/* Separa el botón de cierre de sesión del resto del menú */
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 30px;
+}
+
+/* Botón para cerrar sesión */
+.sidebar-footer button {
+  width: 100%;
+  padding: 12px;
+  background: #334155;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sidebar-footer button:hover {
+  background: #475569;
+}
+
+
+/* =========================================
+   4. ÁREA CENTRAL DEL PANEL
+   ========================================= */
+
+/* Zona donde mostraremos el contenido de cada sección */
+.dashboard-content {
+  flex: 1;
+  padding: 35px;
+  min-width: 0;
+}
+
+/* Cabecera de bienvenida */
+.dashboard-header {
+  margin-bottom: 30px;
+}
+
+.dashboard-header h1 {
+  color: #1e293b;
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.dashboard-header p {
+  color: #64748b;
+  margin: 0;
+}
+
+/* Contenedor de las tarjetas de acceso rápido */
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* Tarjetas de Empresas, Clientes y Facturas */
+.dashboard-card {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.dashboard-card h3 {
+  color: #1e293b;
+  margin-top: 0;
+}
+
+.dashboard-card p {
+  color: #64748b;
+  line-height: 1.5;
+}
+
+
+/* =========================================
+   5. ADAPTACIÓN A PANTALLAS PEQUEÑAS
+   ========================================= */
+
+/* Ajustes para tabletas y móviles */
+@media (max-width: 768px) {
+
+  /* El menú pasa a ocupar todo el ancho disponible */
+  .dashboard-container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: auto;
+    min-width: 0;
+  }
+
+  /* Reducimos los márgenes del contenido central */
+  .dashboard-content {
+    padding: 22px;
+  }
+
+  /* Las tarjetas pasan a mostrarse en una columna */
+  .dashboard-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================
+   6. ADAPTACIÓN DEL FORMULARIO A MÓVILES
+   ========================================= */
+
 @media (max-width: 480px) {
+
   .login-container {
     padding: 16px;
   }

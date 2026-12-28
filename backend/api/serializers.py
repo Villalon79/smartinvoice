@@ -47,10 +47,16 @@ class CompanySerializer(serializers.ModelSerializer):
             "country",
             "email",
             "phone",
+
+            # Imágenes asociadas a la empresa.
+            "logo",
+            "stamp",
+
             "bank_account_holder",
             "iban",
         ]
         read_only_fields = ["id"]
+
 
 class InvoiceLineSerializer(serializers.ModelSerializer):
     """
@@ -58,7 +64,10 @@ class InvoiceLineSerializer(serializers.ModelSerializer):
     y valida los datos recibidos.
     """
 
+    # Permite recibir el identificador al modificar una línea existente.
     id = serializers.IntegerField(required=False)
+
+    # El subtotal se calcula automáticamente desde el modelo.
     subtotal = serializers.ReadOnlyField()
 
     class Meta:
@@ -83,6 +92,18 @@ class InvoiceSerializer(serializers.ModelSerializer):
         required=True
     )
 
+    # Devuelve el nombre de la empresa asociada a la factura.
+    company_name = serializers.CharField(
+        source="company.name",
+        read_only=True
+    )
+
+    # Devuelve el nombre del cliente asociado a la factura.
+    client_name = serializers.CharField(
+        source="client.name",
+        read_only=True
+    )
+
     subtotal = serializers.ReadOnlyField()
     tax_total = serializers.ReadOnlyField()
     total = serializers.ReadOnlyField()
@@ -92,7 +113,9 @@ class InvoiceSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "company",
+            "company_name",
             "client",
+            "client_name",
             "number",
             "issue_date",
             "due_date",

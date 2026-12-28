@@ -25,7 +25,23 @@ class Company(models.Model):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=20, blank=True)
 
-        # Datos bancarios de la empresa para recibir transferencias.
+    # Imagen del logotipo de la empresa.
+    # Django guardará el archivo dentro de companies/logos/.
+    logo = models.ImageField(
+        upload_to="companies/logos/",
+        blank=True,
+        null=True
+    )
+
+    # Imagen del sello de la empresa.
+    # Django guardará el archivo dentro de companies/stamps/.
+    stamp = models.ImageField(
+        upload_to="companies/stamps/",
+        blank=True,
+        null=True
+    )
+
+    # Datos bancarios de la empresa para recibir transferencias.
     bank_account_holder = models.CharField(
         max_length=150,
         blank=True
