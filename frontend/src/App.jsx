@@ -28,6 +28,30 @@ function App() {
     // Almacena la lista de empresas recibidas desde el backend.
   const [companies, setCompanies] = useState([])
 
+
+  // Guarda los datos que se introducirán al crear o editar una empresa.
+  const [newCompany, setNewCompany] = useState({
+    name: '',
+    tax_id: '',
+    address: '',
+    postal_code: '',
+    city: '',
+    province: '',
+    country: '',
+    email: '',
+    phone: '',
+    bank_account_holder: '',
+    iban: '',
+  })
+
+  // Indica si estamos guardando una empresa.
+  const [savingCompany, setSavingCompany] = useState(false)
+
+  // Guarda el ID de la empresa que estamos editando.
+  // Si es null, estamos creando una empresa nueva.
+  const [editingCompanyId, setEditingCompanyId] = useState(null)
+
+
   // Indica si estamos esperando la respuesta de la API.
   const [loadingCompanies, setLoadingCompanies] = useState(false)
 
@@ -51,6 +75,33 @@ const [invoicesError, setInvoicesError] = useState('')
 
 // Guarda la lista de clientes recibidos desde Django.
 const [clients, setClients] = useState([])
+
+
+  // Guarda los mensajes de error de la sección Clientes.
+const [clientsError, setClientsError] = useState('')
+
+
+
+  // Guarda los datos que se introducirán al crear o editar un cliente.
+const [newClient, setNewClient] = useState({
+    name: '',
+    tax_id: '',
+    address: '',
+    postal_code: '',
+    city: '',
+    province: '',
+    country: '',
+    email: '',
+    phone: '',
+  })
+
+  // Indica si estamos guardando un cliente.
+const [savingClient, setSavingClient] = useState(false)
+
+  // Guarda el ID del cliente que estamos editando.
+  // Si es null, estamos creando uno nuevo.
+const [editingClientId, setEditingClientId] = useState(null)
+
 
 // Guarda los datos que el usuario introducirá al crear una factura.
 const [newInvoice, setNewInvoice] = useState({
@@ -278,6 +329,360 @@ const actualizarFactura = (field, value) => {
     [field]: value,
   }))
 }
+
+
+  // Actualiza un campo concreto del formulario de clientes.
+  const actualizarCliente = (field, value) => {
+    setNewClient((previousClient) => ({
+      ...previousClient,
+      [field]: value,
+    }))
+  }
+
+
+  // Actualiza un campo concreto del formulario de empresas.
+  const actualizarEmpresa = (field, value) => {
+    setNewCompany((previousCompany) => ({
+      ...previousCompany,
+      [field]: value,
+    }))
+  }
+
+
+  // Crea una empresa nueva o actualiza una existente.
+  const guardarEmpresa = async (event) => {
+    // Evitamos que el formulario recargue la página.
+    event.preventDefault()
+
+    // Indicamos que estamos guardando.
+    setSavingCompany(true)
+
+    // Limpiamos los errores anteriores.
+    setCompaniesError('')
+
+    try {
+      // Comprobamos si estamos creando o editando.
+      const isEditing = editingCompanyId !== null
+
+      // Elegimos el método HTTP correspondiente.
+      const method = isEditing ? 'PATCH' : 'POST'
+
+      // Construimos la dirección de la API.
+      const url = isEditing
+        ? `/api/companies/${editingCompanyId}/`
+        : '/api/companies/'
+
+      // Enviamos los datos de la empresa a Django.
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': obtenerCookie('csrftoken'),
+        },
+        body: JSON.stringify(newCompany),
+      })
+
+      // Leemos la respuesta del servidor.
+      const data = await response.json()
+
+      // Comprobamos si Django ha aceptado la operación.
+      if (!response.ok) {
+        throw new Error(JSON.stringify(data))
+      }
+
+      // Actualizamos el listado de empresas.
+      await obtenerEmpresas()
+
+      // Salimos del modo edición.
+      setEditingCompanyId(null)
+
+      // Limpiamos el formulario.
+      setNewCompany({
+        name: '',
+        tax_id: '',
+        address: '',
+        postal_code: '',
+        city: '',
+        province: '',
+        country: '',
+        email: '',
+        phone: '',
+        bank_account_holder: '',
+        iban: '',
+      })
+
+    } catch (error) {
+      // Mostramos los errores recibidos del backend.
+      setCompaniesError(error.message)
+    } finally {
+      // Finalizamos el proceso de guardado.
+      setSavingCompany(false)
+    }
+  }
+
+
+  // Carga los datos de una empresa existente en el formulario.
+  const editarEmpresa = (company) => {
+    // Guardamos el identificador de la empresa que vamos a editar.
+    setEditingCompanyId(company.id)
+
+    // Copiamos sus datos al formulario.
+    setNewCompany({
+      name: company.name || '',
+      tax_id: company.tax_id || '',
+      address: company.address || '',
+      postal_code: company.postal_code || '',
+      city: company.city || '',
+      province: company.province || '',
+      country: company.country || '',
+      email: company.email || '',
+      phone: company.phone || '',
+      bank_account_holder: company.bank_account_holder || '',
+      iban: company.iban || '',
+    })
+
+    // Subimos hasta el formulario para facilitar su edición.
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    })
+  }
+
+
+  // Cancela la edición y restablece el formulario de empresas.
+  const cancelarEdicionEmpresa = () => {
+    // Salimos del modo edición.
+    setEditingCompanyId(null)
+
+    // Limpiamos todos los campos del formulario.
+    setNewCompany({
+      name: '',
+      tax_id: '',
+      address: '',
+      postal_code: '',
+      city: '',
+      province: '',
+      country: '',
+      email: '',
+      phone: '',
+      bank_account_holder: '',
+      iban: '',
+    })
+  }
+
+
+  // Elimina una empresa mediante la API REST de Django.
+  const eliminarEmpresa = async (companyId) => {
+    // Pedimos confirmación antes de eliminar definitivamente.
+    const confirmar = window.confirm(
+      '¿Estás seguro de que quieres eliminar esta empresa?'
+    )
+
+    // Si el usuario cancela, detenemos la operación.
+    if (!confirmar) {
+      return
+    }
+
+    // Limpiamos los errores anteriores.
+    setCompaniesError('')
+
+    try {
+      // Enviamos la petición DELETE a Django.
+      const response = await fetch(`/api/companies/${companyId}/`, {
+        method: 'DELETE',
+        headers: {
+          'X-CSRFToken': obtenerCookie('csrftoken'),
+        },
+      })
+
+      // Si Django rechaza la eliminación, mostramos el motivo.
+      if (!response.ok) {
+        const data = await response.json()
+
+        throw new Error(
+          data.error || 'No se pudo eliminar la empresa.'
+        )
+      }
+
+      // Actualizamos el listado después de eliminarla.
+      await obtenerEmpresas()
+
+      // Si estábamos editando esa empresa, limpiamos el formulario.
+      if (editingCompanyId === companyId) {
+        cancelarEdicionEmpresa()
+      }
+
+    } catch (error) {
+      // Guardamos el error para mostrarlo en Empresas.
+      setCompaniesError(error.message)
+    }
+  }
+
+
+  // Crea un cliente nuevo o actualiza uno existente.
+  const guardarCliente = async (event) => {
+    // Evitamos que el formulario recargue la página.
+    event.preventDefault()
+
+    // Indicamos que estamos guardando.
+    setSavingClient(true)
+
+    try {
+      // Comprobamos si estamos creando o editando.
+      const isEditing = editingClientId !== null
+
+      // Elegimos el método HTTP correspondiente.
+      const method = isEditing ? 'PATCH' : 'POST'
+
+      // Construimos la dirección de la API.
+      const url = isEditing
+        ? `/api/clients/${editingClientId}/`
+        : '/api/clients/'
+
+      // Enviamos los datos del cliente a Django.
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': obtenerCookie('csrftoken'),
+        },
+        body: JSON.stringify(newClient),
+      })
+
+      // Leemos la respuesta del servidor.
+      const data = await response.json()
+
+      // Comprobamos si Django ha aceptado la operación.
+      if (!response.ok) {
+        throw new Error(JSON.stringify(data))
+      }
+
+      // Actualizamos el listado de clientes.
+      await obtenerClientes()
+
+      // Salimos del modo edición.
+      setEditingClientId(null)
+
+      // Limpiamos los campos del formulario.
+      setNewClient({
+        name: '',
+        tax_id: '',
+        address: '',
+        postal_code: '',
+        city: '',
+        province: '',
+        country: '',
+        email: '',
+        phone: '',
+      })
+
+    } catch (error) {
+      // Mostramos los errores que devuelve el servidor.
+      setInvoicesError(error.message)
+    } finally {
+      // Finalizamos el proceso de guardado.
+      setSavingClient(false)
+    }
+  }
+
+
+  // Carga los datos de un cliente existente en el formulario.
+  const editarCliente = (client) => {
+    // Guardamos el identificador del cliente que vamos a editar.
+    setEditingClientId(client.id)
+
+    // Copiamos todos sus datos al formulario.
+    setNewClient({
+      name: client.name || '',
+      tax_id: client.tax_id || '',
+      address: client.address || '',
+      postal_code: client.postal_code || '',
+      city: client.city || '',
+      province: client.province || '',
+      country: client.country || '',
+      email: client.email || '',
+      phone: client.phone || '',
+    })
+
+    // Subimos hasta el formulario para facilitar su edición.
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    })
+  }
+
+
+  // Cancela la edición y restablece el formulario de clientes.
+  const cancelarEdicionCliente = () => {
+    // Salimos del modo edición.
+    setEditingClientId(null)
+
+    // Limpiamos todos los campos del formulario.
+    setNewClient({
+      name: '',
+      tax_id: '',
+      address: '',
+      postal_code: '',
+      city: '',
+      province: '',
+      country: '',
+      email: '',
+      phone: '',
+    })
+  }
+
+
+  // Elimina un cliente mediante la API REST de Django.
+  const eliminarCliente = async (clientId) => {
+    // Pedimos confirmación antes de eliminar definitivamente.
+    const confirmar = window.confirm(
+      '¿Estás seguro de que quieres eliminar este cliente?'
+    )
+
+    // Si el usuario cancela, detenemos la operación.
+    if (!confirmar) {
+      return
+    }
+
+    // Limpiamos los errores anteriores.
+    setClientsError('')
+
+    try {
+      // Enviamos la petición DELETE a Django.
+      const response = await fetch(`/api/clients/${clientId}/`, {
+        method: 'DELETE',
+        headers: {
+          'X-CSRFToken': obtenerCookie('csrftoken'),
+        },
+      })
+
+      
+  // Si Django rechaza la eliminación, mostramos el motivo.
+  if (!response.ok) {
+    // Leemos el mensaje de error enviado por Django.
+    const data = await response.json()
+
+    // Lanzamos el mensaje para mostrarlo al usuario.
+    throw new Error(
+      data.error || 'No se pudo eliminar el cliente.'
+    )
+  }
+
+
+      // Actualizamos el listado después de eliminarlo.
+      await obtenerClientes()
+
+      // Si estábamos editando ese cliente, limpiamos el formulario.
+      if (editingClientId === clientId) {
+        cancelarEdicionCliente()
+      }
+
+    } catch (error) {
+      // Guardamos el error para mostrarlo en Clientes.
+       setClientsError(error.message)
+    }
+  }
+
 
 // Carga los datos de una factura existente en el formulario.
 const editarFactura = (invoice) => {
@@ -577,19 +982,30 @@ const eliminarFactura = async (invoiceId) => {
     }
   }
 
-    // Detecta cuándo el usuario entra en la sección Empresas.
+ 
+  // Detecta cuándo el usuario entra en Empresas o Clientes.
   useEffect(() => {
 
-    // Si la sección seleccionada es Empresas, consultamos el backend.
-    if (activeSection === 'empresas' && user) {
+    // Comprobamos que hay un usuario autenticado.
+    if (!user) {
+      return
+    }
+
+    // Si entra en Empresas, consultamos sus empresas.
+    if (activeSection === 'empresas') {
       obtenerEmpresas()
+    }
+
+    // Si entra en Clientes, consultamos sus clientes.
+    if (activeSection === 'clientes') {
+      obtenerClientes()
     }
 
   }, [activeSection, user])
 
 
   // Detecta cuándo el usuario entra en la sección Facturas.
-useEffect(() => {
+ useEffect(() => {
   const cargarDatosFacturas = async () => {
     // Consultamos las tres fuentes de datos necesarias.
     try {
@@ -704,6 +1120,143 @@ return (
   <>
     <h3>Empresas</h3>
 
+  
+  {/* Formulario para crear o editar empresas. */}
+  <div className="dashboard-card">
+    <h4>
+      {editingCompanyId !== null ? 'Editar empresa' : 'Nueva empresa'}
+    </h4>
+
+    <form onSubmit={guardarEmpresa}>
+
+      {/* Datos fiscales de la empresa. */}
+      <div className="form-group">
+        <label>Nombre o razón social</label>
+        <input
+          type="text"
+          value={newCompany.name}
+          onChange={(event) => actualizarEmpresa('name', event.target.value)}
+          required
+        />
+      </div>
+
+      <div className="form-group">
+        <label>NIF / CIF</label>
+        <input
+          type="text"
+          value={newCompany.tax_id}
+          onChange={(event) => actualizarEmpresa('tax_id', event.target.value)}
+          required
+        />
+      </div>
+
+      {/* Dirección de la empresa. */}
+      <div className="form-group">
+        <label>Dirección</label>
+        <input
+          type="text"
+          value={newCompany.address}
+          onChange={(event) => actualizarEmpresa('address', event.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label>Código postal</label>
+        <input
+          type="text"
+          value={newCompany.postal_code}
+          onChange={(event) => actualizarEmpresa('postal_code', event.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label>Localidad</label>
+        <input
+          type="text"
+          value={newCompany.city}
+          onChange={(event) => actualizarEmpresa('city', event.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label>Provincia</label>
+        <input
+          type="text"
+          value={newCompany.province}
+          onChange={(event) => actualizarEmpresa('province', event.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label>País</label>
+        <input
+          type="text"
+          value={newCompany.country}
+          onChange={(event) => actualizarEmpresa('country', event.target.value)}
+        />
+      </div>
+
+      {/* Datos de contacto. */}
+      <div className="form-group">
+        <label>Correo electrónico</label>
+        <input
+          type="email"
+          value={newCompany.email}
+          onChange={(event) => actualizarEmpresa('email', event.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label>Teléfono</label>
+        <input
+          type="tel"
+          value={newCompany.phone}
+          onChange={(event) => actualizarEmpresa('phone', event.target.value)}
+        />
+      </div>
+
+      {/* Datos bancarios. */}
+      <div className="form-group">
+        <label>Titular de la cuenta bancaria</label>
+        <input
+          type="text"
+          value={newCompany.bank_account_holder}
+          onChange={(event) => actualizarEmpresa('bank_account_holder', event.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label>IBAN</label>
+        <input
+          type="text"
+          value={newCompany.iban}
+          onChange={(event) => actualizarEmpresa('iban', event.target.value)}
+        />
+      </div>
+
+      {/* Botón para guardar la empresa. */}
+      <button type="submit" disabled={savingCompany}>
+        {savingCompany
+          ? 'Guardando...'
+          : editingCompanyId !== null
+            ? 'Guardar cambios'
+            : 'Crear empresa'}
+      </button>
+
+      {/* Botón para cancelar la edición. */}
+      {editingCompanyId !== null && (
+        <button
+          type="button"
+          onClick={cancelarEdicionEmpresa}
+        >
+          Cancelar edición
+        </button>
+      )}
+
+    </form>
+  </div>
+
+
     {/* Indicamos que estamos consultando los datos */}
     {loadingCompanies && (
       <p>Cargando empresas...</p>
@@ -727,6 +1280,26 @@ return (
         <div className="dashboard-card" key={company.id}>
 
           <h4>{company.name}</h4>
+
+
+  
+  {/* Botón para editar la empresa. */}
+  <button
+    type="button"
+    onClick={() => editarEmpresa(company)}
+  >
+    Editar
+  </button>
+
+  {/* Botón para eliminar la empresa. */}
+  <button
+    type="button"
+    onClick={() => eliminarEmpresa(company.id)}
+  >
+    Eliminar
+  </button>
+
+
 
           <p><strong>NIF:</strong> {company.tax_id}</p>
 
@@ -807,16 +1380,185 @@ return (
   </>
 )}
 
+  
   {/* Sección de clientes */}
   {activeSection === 'clientes' && (
     <>
       <h3>Clientes</h3>
-      <p>
-        En esta sección podrás consultar y gestionar
-        tus clientes.
-      </p>
+
+
+  {/* Mostramos los errores de la sección Clientes. */}
+  {clientsError && (
+    <p role="alert" className="error-message">
+      {clientsError}
+    </p>
+  )}
+
+
+      {/* Formulario para crear o editar clientes. */}
+      <div className="dashboard-card">
+        <h4>
+          {editingClientId !== null ? 'Editar cliente' : 'Nuevo cliente'}
+        </h4>
+
+        <form onSubmit={guardarCliente}>
+
+          {/* Nombre y datos fiscales. */}
+          <div className="form-group">
+            <label>Nombre o razón social</label>
+            <input
+              type="text"
+              value={newClient.name}
+              onChange={(event) => actualizarCliente('name', event.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>NIF / CIF</label>
+            <input
+              type="text"
+              value={newClient.tax_id}
+              onChange={(event) => actualizarCliente('tax_id', event.target.value)}
+              required
+            />
+          </div>
+
+          {/* Dirección del cliente. */}
+          <div className="form-group">
+            <label>Dirección</label>
+            <input
+              type="text"
+              value={newClient.address}
+              onChange={(event) => actualizarCliente('address', event.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Código postal</label>
+            <input
+              type="text"
+              value={newClient.postal_code}
+              onChange={(event) => actualizarCliente('postal_code', event.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Localidad</label>
+            <input
+              type="text"
+              value={newClient.city}
+              onChange={(event) => actualizarCliente('city', event.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Provincia</label>
+            <input
+              type="text"
+              value={newClient.province}
+              onChange={(event) => actualizarCliente('province', event.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>País</label>
+            <input
+              type="text"
+              value={newClient.country}
+              onChange={(event) => actualizarCliente('country', event.target.value)}
+            />
+          </div>
+
+          {/* Datos de contacto. */}
+          <div className="form-group">
+            <label>Correo electrónico</label>
+            <input
+              type="email"
+              value={newClient.email}
+              onChange={(event) => actualizarCliente('email', event.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Teléfono</label>
+            <input
+              type="tel"
+              value={newClient.phone}
+              onChange={(event) => actualizarCliente('phone', event.target.value)}
+            />
+          </div>
+
+          
+  {/* Botón para guardar el cliente. */}
+  <button type="submit" disabled={savingClient}>
+    {savingClient
+      ? 'Guardando...'
+      : editingClientId !== null
+        ? 'Guardar cambios'
+        : 'Crear cliente'}
+  </button>
+
+  {/* Botón para cancelar la edición. */}
+  {editingClientId !== null && (
+    <button
+      type="button"
+      onClick={cancelarEdicionCliente}
+    >
+      Cancelar edición
+    </button>
+  )}
+
+
+        </form>
+      </div>
+
+
+  {/* Listado de clientes guardados. */}
+  <div className="dashboard-card">
+    <h4>Clientes registrados</h4>
+
+    {/* Comprobamos si hay clientes guardados. */}
+    {clients.length === 0 ? (
+      <p>Todavía no hay clientes registrados.</p>
+    ) : (
+      clients.map((client) => (
+        <div key={client.id} className="client-item">
+
+          {/* Datos principales del cliente. */}
+          <h4>{client.name}</h4>
+          <p><strong>NIF/CIF:</strong> {client.tax_id}</p>
+          <p><strong>Dirección:</strong> {client.address}</p>
+          <p><strong>Localidad:</strong> {client.city}</p>
+          <p><strong>Correo:</strong> {client.email}</p>
+          <p><strong>Teléfono:</strong> {client.phone}</p>
+
+           
+  {/* Botón para cargar el cliente en el formulario. */}
+  <button
+    type="button"
+    onClick={() => editarCliente(client)}
+  >
+    Editar
+  </button>
+
+  {/* Botón para eliminar el cliente. */}
+  <button
+    type="button"
+    onClick={() => eliminarCliente(client.id)}
+  >
+    Eliminar
+  </button>
+
+
+        </div>
+      ))
+    )}
+  </div>
+
     </>
   )}
+
  
   {/* Sección de facturas */}
 {activeSection === 'facturas' && (

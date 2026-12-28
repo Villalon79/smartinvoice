@@ -1,4 +1,5 @@
 from rest_framework.response import Response
+from rest_framework import status
 
 from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.csrf import csrf_protect
@@ -17,6 +18,8 @@ from clients.models import Client
 from companies.models import Company
 from invoices.models import Invoice
 from .serializers import ClientSerializer, CompanySerializer, InvoiceSerializer
+
+from django.db.models import ProtectedError
 
 
 @ensure_csrf_cookie
@@ -98,6 +101,7 @@ def logout_view(request):
     })
 
 
+
 class ClientViewSet(viewsets.ModelViewSet):
     """
     Permite consultar, crear, modificar y eliminar clientes
@@ -116,6 +120,30 @@ class ClientViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        # Recuperamos el cliente que se quiere eliminar.
+        instance = self.get_object()
+
+        try:
+            # Intentamos eliminarlo de la base de datos.
+            self.perform_destroy(instance)
+
+        except ProtectedError:
+            # Devolvemos un mensaje si tiene facturas asociadas.
+            return Response(
+                {
+                    "error": (
+                        "No se puede eliminar este cliente porque "
+                        "tiene facturas asociadas."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Indicamos que la eliminación se ha realizado correctamente.
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 
 class CompanyViewSet(viewsets.ModelViewSet):
@@ -136,6 +164,29 @@ class CompanyViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        # Recuperamos la empresa que se quiere eliminar.
+        instance = self.get_object()
+
+        try:
+            # Intentamos eliminarla de la base de datos.
+            self.perform_destroy(instance)
+
+        except ProtectedError:
+            # Protegemos las facturas asociadas a esta empresa.
+            return Response(
+                {
+                    "error": (
+                        "No se puede eliminar esta empresa porque "
+                        "tiene facturas asociadas."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Indicamos que la eliminación se ha realizado correctamente.
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class InvoiceViewSet(viewsets.ModelViewSet):
