@@ -897,6 +897,22 @@ const eliminarFactura = async (invoiceId) => {
    }
   }
 
+    // Busca la última factura de una empresa concreta.
+  const obtenerUltimaFactura = (companyId) => {
+
+    // Filtramos las facturas para quedarnos solo con las de esa empresa.
+    const facturasEmpresa = invoices.filter(
+      (invoice) => invoice.company === companyId
+    )
+
+    // Ordenamos las facturas por fecha de emisión, de más reciente a más antigua.
+    facturasEmpresa.sort((a, b) => {
+      return new Date(b.issue_date) - new Date(a.issue_date)
+    })
+
+    // Devolvemos la primera factura o null si la empresa no tiene ninguna.
+    return facturasEmpresa[0] || null
+  }
 
     // Guarda el archivo seleccionado para una empresa y un campo concreto.
   const handleCompanyFileChange = (companyId, field, file) => {
@@ -1104,23 +1120,97 @@ return (
            {/* Mostramos el contenido según la opción seleccionada */}
 <div className="dashboard-card">
 
+  
   {/* Sección de inicio */}
   {activeSection === 'inicio' && (
     <>
       <h3>Inicio</h3>
+
+      {/* Indicamos si todavía se están cargando los datos del panel. */}
+{(loadingCompanies || loadingInvoices) && (
+  <p>Cargando resumen...</p>
+)}
+
+{/* Mostramos los errores que puedan producirse al cargar los datos. */}
+{(companiesError || invoicesError) && (
+  <p role="alert" className="error-message">
+    {companiesError || invoicesError}
+  </p>
+)}
+
       <p>
-        Bienvenido a SmartInvoice. Desde aquí podrás gestionar
-        tus empresas, clientes y facturas.
+        Bienvenido a SmartInvoice. Aquí tienes un resumen de tu actividad.
       </p>
+
+      {/* Indicadores generales del negocio. */}
+      <div className="dashboard-summary">
+
+        <div className="dashboard-card">
+          <h4>Empresas</h4>
+          <p>{companies.length}</p>
+        </div>
+
+        <div className="dashboard-card">
+          <h4>Clientes</h4>
+          <p>{clients.length}</p>
+        </div>
+
+        <div className="dashboard-card">
+          <h4>Facturas</h4>
+          <p>{invoices.length}</p>
+        </div>
+
+        <div className="dashboard-card">
+          <h4>Facturación total</h4>
+           <p className="dashboard-total">
+             {invoices
+              .reduce((total, invoice) => total + Number(invoice.total || 0), 0)
+              .toFixed(2)} €
+          </p>
+        </div>
+
+      </div>
+
+      {/* Última factura registrada de cada empresa. */}
+      <h4>Últimas facturas por empresa</h4>
+
+      <div className="dashboard-companies">
+        {companies.map((company) => {
+          const ultimaFactura = obtenerUltimaFactura(company.id)
+
+          return (
+            <div className="dashboard-card" key={company.id}>
+              <h4>{company.name}</h4>
+
+              {ultimaFactura ? (
+                <>
+                  <p>
+                    <strong>Número:</strong> {ultimaFactura.number}
+                  </p>
+
+                  <p>
+                    <strong>Fecha:</strong>{' '}
+                    {new Date(
+                      ultimaFactura.issue_date + 'T00:00:00'
+                    ).toLocaleDateString('es-ES')}
+                  </p>
+                </>
+              ) : (
+                <p>Sin facturas registradas.</p>
+              )}
+            </div>
+          )
+        })}
+      </div>
     </>
   )}
+
   
   {/* Sección de empresas */}
 {activeSection === 'empresas' && (
   <>
     <h3>Empresas</h3>
 
-  
   {/* Formulario para crear o editar empresas. */}
   <div className="dashboard-card">
     <h4>
@@ -1128,6 +1218,9 @@ return (
     </h4>
 
     <form onSubmit={guardarEmpresa}>
+
+      {/* Cuadrícula para distribuir los campos en dos columnas. */}
+     <div className="company-form-grid">
 
       {/* Datos fiscales de la empresa. */}
       <div className="form-group">
@@ -1233,9 +1326,11 @@ return (
           onChange={(event) => actualizarEmpresa('iban', event.target.value)}
         />
       </div>
-
+    </div>
       {/* Botón para guardar la empresa. */}
-      <button type="submit" disabled={savingCompany}>
+      <button type="submit"
+              className="btn-primary"
+              disabled={savingCompany}>
         {savingCompany
           ? 'Guardando...'
           : editingCompanyId !== null
@@ -1247,6 +1342,7 @@ return (
       {editingCompanyId !== null && (
         <button
           type="button"
+          className="btn-secondary"
           onClick={cancelarEdicionEmpresa}
         >
           Cancelar edición
@@ -1277,7 +1373,7 @@ return (
     {/* Recorremos y mostramos las empresas recibidas */}
     {!loadingCompanies &&
       companies.map((company) => (
-        <div className="dashboard-card" key={company.id}>
+         <div className="dashboard-card company-card" key={company.id}>
 
           <h4>{company.name}</h4>
 
@@ -1286,6 +1382,7 @@ return (
   {/* Botón para editar la empresa. */}
   <button
     type="button"
+    className="btn-secondary"
     onClick={() => editarEmpresa(company)}
   >
     Editar
@@ -1294,6 +1391,7 @@ return (
   {/* Botón para eliminar la empresa. */}
   <button
     type="button"
+    className="btn-danger"
     onClick={() => eliminarEmpresa(company.id)}
   >
     Eliminar
@@ -1332,6 +1430,7 @@ return (
 
           <input
             type="file"
+            className="file-input"
             accept="image/*"
             onChange={(event) =>
               handleCompanyFileChange(
@@ -1355,6 +1454,7 @@ return (
 
           <input
             type="file"
+            className="file-input"
             accept="image/*"
             onChange={(event) =>
               handleCompanyFileChange(
@@ -1367,6 +1467,8 @@ return (
 
           {/* Botón para enviar las imágenes */}
           <button
+             type="button"
+             className="btn-primary"
             onClick={() => subirImagenesEmpresa(company.id)}
             disabled={uploadingCompanyId === company.id}
           >
@@ -1402,6 +1504,9 @@ return (
         </h4>
 
         <form onSubmit={guardarCliente}>
+
+          {/* Cuadrícula para distribuir los campos en dos columnas. */}
+        <div className="client-form-grid">
 
           {/* Nombre y datos fiscales. */}
           <div className="form-group">
@@ -1488,10 +1593,14 @@ return (
               onChange={(event) => actualizarCliente('phone', event.target.value)}
             />
           </div>
-
+      </div>
           
   {/* Botón para guardar el cliente. */}
-  <button type="submit" disabled={savingClient}>
+   <button
+     type="submit"
+     className="btn-primary"
+     disabled={savingClient}
+   >
     {savingClient
       ? 'Guardando...'
       : editingClientId !== null
@@ -1503,6 +1612,7 @@ return (
   {editingClientId !== null && (
     <button
       type="button"
+      className="btn-secondary"
       onClick={cancelarEdicionCliente}
     >
       Cancelar edición
@@ -1523,7 +1633,7 @@ return (
       <p>Todavía no hay clientes registrados.</p>
     ) : (
       clients.map((client) => (
-        <div key={client.id} className="client-item">
+         <div key={client.id} className="client-item client-card">
 
           {/* Datos principales del cliente. */}
           <h4>{client.name}</h4>
@@ -1537,6 +1647,7 @@ return (
   {/* Botón para cargar el cliente en el formulario. */}
   <button
     type="button"
+    className="btn-secondary"
     onClick={() => editarCliente(client)}
   >
     Editar
@@ -1545,6 +1656,7 @@ return (
   {/* Botón para eliminar el cliente. */}
   <button
     type="button"
+    className="btn-danger"
     onClick={() => eliminarCliente(client.id)}
   >
     Eliminar
@@ -1570,6 +1682,9 @@ return (
       <h4>Nueva factura</h4>
 
       <form onSubmit={crearFactura}>
+
+        {/* Cuadrícula para distribuir los datos generales de la factura. */}
+    <div className="invoice-form-grid">
 
         {/* Selección de la empresa emisora. */}
         <div className="form-group">
@@ -1702,6 +1817,7 @@ return (
             }
           />
         </div>
+   </div>
 
         {/* Sección de conceptos de la factura. */}
 <div className="invoice-lines">
@@ -1753,6 +1869,7 @@ return (
       {newInvoice.lines.length > 1 && (
         <button
           type="button"
+          className="btn-danger"
           onClick={() => eliminarLinea(index)}
         >
           Eliminar concepto
@@ -1766,6 +1883,7 @@ return (
   {/* Botón para añadir otro concepto. */}
   <button
     type="button"
+    className="btn-secondary"
     onClick={agregarLinea}
   >
     Añadir concepto
@@ -1773,7 +1891,7 @@ return (
 </div>
 
         {/* Botón para crear una factura o guardar sus modificaciones. */}
-<button type="submit" disabled={savingInvoice}>
+<button type="submit" className="btn-primary" disabled={savingInvoice}>
   {savingInvoice
     ? 'Guardando...'
     : editingInvoiceId !== null
@@ -1785,6 +1903,7 @@ return (
 {editingInvoiceId !== null && (
   <button
     type="button"
+    className="btn-secondary"
     onClick={cancelarEdicion}
   >
     Cancelar edición
@@ -1811,13 +1930,15 @@ return (
         <p>No tienes facturas registradas.</p>
       )}
 
-    {/* Recorremos y mostramos las facturas recibidas. */}
-    {!loadingInvoices &&
-      invoices.map((invoice) => (
-         <div className="dashboard-card" key={invoice.id}>
-
-  {/* Número de factura. */}
-  <h4>Factura {invoice.number}</h4>
+  {/* Recorremos y mostramos las facturas recibidas. */}
+  {!loadingInvoices &&
+    invoices.map((invoice) => (
+    <div className="dashboard-card invoice-card" key={invoice.id}>
+      
+     {/*Numero de factura*/}
+    <h4 className="invoice-card-title">
+       Factura {invoice.number}
+    </h4>
 
   {/* Empresa emisora. */}
   <p>
@@ -1844,10 +1965,12 @@ return (
 )}
 
   {/* Conceptos incluidos en la factura. */}
+<div className="invoice-details">
   <h4>Conceptos</h4>
 
+  {/* Mostramos cada concepto en su propia tarjeta. */}
   {invoice.lines && invoice.lines.map((line) => (
-    <div key={line.id}>
+    <div key={line.id} className="invoice-line-item">
       <p>
         <strong>Descripción:</strong>{' '}
         {line.description}
@@ -1869,8 +1992,10 @@ return (
       </p>
     </div>
   ))}
+</div>
 
-  <hr />
+{/* Resumen económico de la factura. */}
+<div className="invoice-totals">
 
   {/* Base imponible. */}
   <p>
@@ -1885,27 +2010,34 @@ return (
   </p>
 
   {/* Total de la factura. */}
-  <p>
+  <p className="invoice-grand-total">
     <strong>Total:</strong>{' '}
     {Number(invoice.total).toFixed(2)} €
   </p>
 
-   {/* Estado de la factura traducido al español. */}
-<p>
+</div>
+
+<hr />
+
+ {/* Estado de la factura traducido al español. */}
+<p className="invoice-status-row">
   <strong>Estado:</strong>{' '}
-  {
+  <span className={`invoice-status status-${invoice.status}`}>
     {
-      draft: 'Borrador',
-      issued: 'Emitida',
-      paid: 'Pagada',
-      cancelled: 'Anulada',
-    }[invoice.status] || invoice.status
-  }
+      {
+        draft: 'Borrador',
+        issued: 'Emitida',
+        paid: 'Pagada',
+        cancelled: 'Anulada',
+      }[invoice.status] || invoice.status
+    }
+  </span>
 </p>
 
 {/* Botón para cargar esta factura en el formulario de edición. */}
 <button
   type="button"
+  className="btn-secondary"
   onClick={() => editarFactura(invoice)}
 >
   Editar
@@ -1914,6 +2046,7 @@ return (
 {/* Botón para eliminar esta factura. */}
 <button
   type="button"
+  className="btn-danger"
   onClick={() => eliminarFactura(invoice.id)}
 >
   Eliminar
@@ -1921,6 +2054,8 @@ return (
 
 {/* Botón para descargar la factura en PDF. */}
 <button
+  type="button"
+  className="btn-primary"
   onClick={() => {
     // Construimos la URL utilizando los identificadores de la factura.
     const pdfUrl = `/facturas/empresa/${invoice.company}/factura/${invoice.id}/pdf/`
